@@ -106,7 +106,7 @@ class CustomUser(AbstractBaseUser, PermissionsMixin, AbstractBaseModel):
     EMAIL_MAX_LEN = 254
     FULL_NAME_MAX_LEN = 150
     ROLE_MAX_LEN = 20
-    LANGUAGE_MAX_LEN = 2 
+    LANGUAGE_MAX_LEN = 2
 
     email = EmailField(
         max_length=EMAIL_MAX_LEN,
