@@ -13,7 +13,12 @@ from django.utils.translation import gettext_lazy as _
 # Django REST Framework
 from rest_framework.decorators import action
 from rest_framework.pagination import PageNumberPagination
-from rest_framework.permissions import AllowAny, IsAdminUser, IsAuthenticated
+from rest_framework.permissions import (
+    AllowAny,
+    BasePermission,
+    IsAdminUser,
+    IsAuthenticated,
+)
 from rest_framework.request import Request as DRFRequest
 from rest_framework.response import Response as DRFResponse
 from rest_framework.status import (
@@ -42,6 +47,13 @@ from apps.users.models import (
     SocialAccount,
 )
 from apps.users.otp import RESET, VERIFY, create_otp
+from apps.users.permissions import (
+    IsAccountOwner,
+    IsAdminOrReadOnly,
+    IsBlogger,
+    IsBusiness,
+    IsProfileOwner,
+)
 from apps.users.serializers import (
     JWT_BLACKLIST_KEY,
     BlacklistTokenRefreshSerializer,
@@ -78,7 +90,8 @@ from apps.users.serializers import (
 from apps.users.tasks import send_password_reset_code, send_verification_code
 
 NICHES_CACHE_KEY = "users:niches"
-NICHES_CACHE_TIMEOUT = 60 * 60
+NICHES_CACHE_TIMEOUT = 60 * 60  # 1 hour
+
 
 class BlacklistTokenRefreshView(TokenRefreshView):
     """POST /api/token/refresh/: a new access token, if refresh is not blacklisted."""
@@ -308,6 +321,13 @@ class UserViewSet(DRFResponseMixin, ViewSet):
     """Users: the list for the admin, one user, block and unblock."""
 
     queryset = CustomUser.objects.alive()
+    permission_classes = (IsAuthenticated, IsAccountOwner | IsAdminUser)
+
+    def get_permissions(self) -> list[BasePermission]:
+        """The list of all users is only for the admin."""
+        if self.action == "list":
+            return [IsAdminUser()]
+        return super().get_permissions()
 
     def list(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
         """All users that are not deleted, page by page."""
@@ -401,6 +421,7 @@ class NicheViewSet(DRFResponseMixin, ViewSet):
     """Niches: everybody reads, the list comes from Redis."""
 
     queryset = Niche.objects.alive()
+    permission_classes = (IsAuthenticated, IsAdminOrReadOnly)
 
     def list(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
         """All niches. The first request goes to the database, then to Redis."""
@@ -466,6 +487,14 @@ class BusinessProfileViewSet(DRFResponseMixin, ViewSet):
     """Business profiles: everybody reads, the owner changes."""
 
     queryset = BusinessProfile.objects.alive().select_related("user")
+
+    def get_permissions(self) -> list[BasePermission]:
+        """Create: only a business. Change and delete: the owner or the admin."""
+        if self.action == "create":
+            return [IsAuthenticated(), IsBusiness()]
+        if self.action in ("update", "partial_update", "destroy"):
+            return [IsAuthenticated(), (IsProfileOwner | IsAdminUser)()]
+        return super().get_permissions()
 
     def list(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
         """All business profiles, page by page."""
@@ -562,6 +591,14 @@ class BloggerProfileViewSet(DRFResponseMixin, ViewSet):
         .order_by("nickname")
     )
 
+    def get_permissions(self) -> list[BasePermission]:
+        """Create: only a blogger. Change, delete, niches: the owner or the admin."""
+        if self.action == "create":
+            return [IsAuthenticated(), IsBlogger()]
+        if self.action in ("update", "partial_update", "destroy", "set_niches"):
+            return [IsAuthenticated(), (IsProfileOwner | IsAdminUser)()]
+        return super().get_permissions()
+
     def list(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
         """All bloggers, page by page."""
         return self.get_drf_response(
@@ -622,9 +659,7 @@ class BloggerProfileViewSet(DRFResponseMixin, ViewSet):
     @action(methods=("GET",), detail=False, url_path="me", url_name="me")
     def me(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
         """The blogger profile of the logged-in user."""
-        profile: BloggerProfile | None = self.queryset.filter(
-            user=request.user
-        ).first()
+        profile: BloggerProfile | None = self.queryset.filter(user=request.user).first()
         if profile is None:
             return DRFResponse(
                 data={"detail": _("You don't have a blogger profile yet.")},
@@ -682,6 +717,14 @@ class SocialAccountViewSet(DRFResponseMixin, ViewSet):
     """Social accounts of bloggers. Only the admin verifies them."""
 
     queryset = SocialAccount.objects.alive().select_related("blogger")
+
+    def get_permissions(self) -> list[BasePermission]:
+        """Create: only a blogger. Change and delete: the owner or the admin."""
+        if self.action == "create":
+            return [IsAuthenticated(), IsBlogger()]
+        if self.action in ("update", "partial_update", "destroy"):
+            return [IsAuthenticated(), (IsProfileOwner | IsAdminUser)()]
+        return super().get_permissions()
 
     def list(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
         """All social accounts, page by page."""
@@ -759,4 +802,3 @@ class SocialAccountViewSet(DRFResponseMixin, ViewSet):
             data=account,
             serializer_class=SocialAccountDetailSerializer,
         )
-
