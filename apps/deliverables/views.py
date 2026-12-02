@@ -1,3 +1,231 @@
-from django.shortcuts import render  # noqa: F401
+"""ViewSets of the deliverables app: CRUD of posts, reviews and snapshots."""
 
-# Create your views here.
+from typing import Any
+
+from django.db.models import Q, QuerySet
+from rest_framework.pagination import PageNumberPagination
+from rest_framework.permissions import BasePermission, IsAdminUser, IsAuthenticated
+from rest_framework.request import Request as DRFRequest
+from rest_framework.response import Response as DRFResponse
+from rest_framework.status import HTTP_201_CREATED, HTTP_204_NO_CONTENT
+from rest_framework.viewsets import ViewSet
+
+from apps.abstracts.decorators import (
+    find_queryset_object_by_query_pk,
+    validate_serializer_data,
+)
+from apps.abstracts.mixins import DRFResponseMixin
+from apps.deliverables.models import Deliverable, DeliverableStatsSnapshot, Review
+from apps.deliverables.serializers import (
+    DeliverableCreateSerializer,
+    DeliverableDetailSerializer,
+    DeliverableListSerializer,
+    DeliverableUpdateSerializer,
+    ReviewCreateSerializer,
+    ReviewListSerializer,
+    ReviewUpdateSerializer,
+    SnapshotSerializer,
+)
+
+
+def contract_participant(user: Any, contract_path: str) -> Q:
+    """Condition: the user is the blogger or the business of the contract.
+
+    contract_path is the way from the model to the contract:
+    "contract" for Deliverable, "deliverable__contract" for snapshots.
+    """
+    return Q(**{f"{contract_path}__collaboration__blogger": user}) | Q(
+        **{f"{contract_path}__collaboration__campaign__business": user}
+    )
+
+
+class DeliverableViewSet(DRFResponseMixin, ViewSet):
+    """Posts of bloggers under contracts."""
+
+    queryset = Deliverable.objects.alive()
+
+    def list(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
+        """GET /deliverables: posts of the contracts where I take part."""
+        deliverables: QuerySet[Deliverable] = self.queryset.filter(
+            contract_participant(request.user, "contract")
+        )
+        status: str | None = request.query_params.get("status")
+        if status:
+            deliverables = deliverables.filter(status=status)
+        return self.get_drf_response(
+            request=request,
+            data=deliverables,
+            serializer_class=DeliverableListSerializer,
+            many=True,
+            paginator=PageNumberPagination(),
+        )
+
+    @validate_serializer_data(serializer_class=DeliverableCreateSerializer)
+    def create(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
+        """POST /deliverables: the blogger submits a post."""
+        deliverable: Deliverable = kwargs["serializer"].save()
+        return self.get_drf_response(
+            request=request,
+            data=deliverable,
+            serializer_class=DeliverableDetailSerializer,
+            status_code=HTTP_201_CREATED,
+        )
+
+    @find_queryset_object_by_query_pk(queryset=queryset, entity_name="Deliverable")
+    def retrieve(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
+        """GET /deliverables/<pk>: one post."""
+        return self.get_drf_response(
+            request=request,
+            data=kwargs["object"],
+            serializer_class=DeliverableDetailSerializer,
+        )
+
+    @find_queryset_object_by_query_pk(queryset=queryset, entity_name="Deliverable")
+    @validate_serializer_data(serializer_class=DeliverableUpdateSerializer)
+    def update(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
+        """PUT and PATCH /deliverables/<pk>: the blogger changes the post."""
+        deliverable: Deliverable = kwargs["object"]
+        # the blogger fixed the post -> the business must check it again
+        if deliverable.status == Deliverable.Status.NEEDS_CHANGES:
+            kwargs["serializer"].save(status=Deliverable.Status.SUBMITTED)
+        else:
+            kwargs["serializer"].save()
+        return self.get_drf_response(
+            request=request,
+            data=deliverable,
+            serializer_class=DeliverableDetailSerializer,
+        )
+
+    partial_update = update
+
+    @find_queryset_object_by_query_pk(queryset=queryset, entity_name="Deliverable")
+    def destroy(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
+        """DELETE /deliverables/<pk>: soft delete of a post."""
+        kwargs["object"].delete()
+        return DRFResponse(status=HTTP_204_NO_CONTENT)
+
+
+class ReviewViewSet(DRFResponseMixin, ViewSet):
+    """Reviews after a completed contract."""
+
+    queryset = Review.objects.alive()
+
+    def list(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
+        """GET /reviews: reviews written by me or about me."""
+        user: Any = request.user
+        reviews: QuerySet[Review] = self.queryset.filter(
+            Q(author=user) | Q(target=user)
+        )
+        return self.get_drf_response(
+            request=request,
+            data=reviews,
+            serializer_class=ReviewListSerializer,
+            many=True,
+            paginator=PageNumberPagination(),
+        )
+
+    @validate_serializer_data(serializer_class=ReviewCreateSerializer)
+    def create(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
+        """POST /reviews: author and target are set by the serializer."""
+        review: Review = kwargs["serializer"].save()
+        return self.get_drf_response(
+            request=request,
+            data=review,
+            serializer_class=ReviewListSerializer,
+            status_code=HTTP_201_CREATED,
+        )
+
+    @find_queryset_object_by_query_pk(queryset=queryset, entity_name="Review")
+    def retrieve(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
+        """GET /reviews/<pk>: one review."""
+        return self.get_drf_response(
+            request=request,
+            data=kwargs["object"],
+            serializer_class=ReviewListSerializer,
+        )
+
+    @find_queryset_object_by_query_pk(queryset=queryset, entity_name="Review")
+    @validate_serializer_data(serializer_class=ReviewUpdateSerializer)
+    def update(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
+        """PUT and PATCH /reviews/<pk>: the author changes the review."""
+        review: Review = kwargs["serializer"].save()
+        return self.get_drf_response(
+            request=request,
+            data=review,
+            serializer_class=ReviewListSerializer,
+        )
+
+    partial_update = update
+
+    @find_queryset_object_by_query_pk(queryset=queryset, entity_name="Review")
+    def destroy(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
+        """DELETE /reviews/<pk>: soft delete of a review."""
+        kwargs["object"].delete()
+        return DRFResponse(status=HTTP_204_NO_CONTENT)
+
+
+class SnapshotViewSet(DRFResponseMixin, ViewSet):
+    """Daily statistics of posts: participants read, only the admin changes."""
+
+    queryset = DeliverableStatsSnapshot.objects.alive()
+
+    def get_permissions(self) -> list[BasePermission]:
+        """Read: any logged-in user. Create, change, delete: only the admin."""
+        if self.action in ("list", "retrieve"):
+            return [IsAuthenticated()]
+        return [IsAdminUser()]
+
+    def list(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
+        """GET /snapshots?deliverable=<id>: snapshots of my posts."""
+        snapshots: QuerySet[DeliverableStatsSnapshot] = self.queryset.filter(
+            contract_participant(request.user, "deliverable__contract")
+        )
+        deliverable_id: str | None = request.query_params.get("deliverable")
+        if deliverable_id and deliverable_id.isdigit():
+            snapshots = snapshots.filter(deliverable_id=deliverable_id)
+        return self.get_drf_response(
+            request=request,
+            data=snapshots,
+            serializer_class=SnapshotSerializer,
+            many=True,
+            paginator=PageNumberPagination(),
+        )
+
+    @validate_serializer_data(serializer_class=SnapshotSerializer)
+    def create(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
+        """POST /snapshots: only the admin (the nightly task creates them)."""
+        snapshot: DeliverableStatsSnapshot = kwargs["serializer"].save()
+        return self.get_drf_response(
+            request=request,
+            data=snapshot,
+            serializer_class=SnapshotSerializer,
+            status_code=HTTP_201_CREATED,
+        )
+
+    @find_queryset_object_by_query_pk(queryset=queryset, entity_name="Snapshot")
+    def retrieve(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
+        """GET /snapshots/<pk>: one snapshot."""
+        return self.get_drf_response(
+            request=request,
+            data=kwargs["object"],
+            serializer_class=SnapshotSerializer,
+        )
+
+    @find_queryset_object_by_query_pk(queryset=queryset, entity_name="Snapshot")
+    @validate_serializer_data(serializer_class=SnapshotSerializer)
+    def update(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
+        """PUT and PATCH /snapshots/<pk>: only the admin."""
+        snapshot: DeliverableStatsSnapshot = kwargs["serializer"].save()
+        return self.get_drf_response(
+            request=request,
+            data=snapshot,
+            serializer_class=SnapshotSerializer,
+        )
+
+    partial_update = update
+
+    @find_queryset_object_by_query_pk(queryset=queryset, entity_name="Snapshot")
+    def destroy(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
+        """DELETE /snapshots/<pk>: only the admin, soft delete."""
+        kwargs["object"].delete()
+        return DRFResponse(status=HTTP_204_NO_CONTENT)
