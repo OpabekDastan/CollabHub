@@ -23,8 +23,8 @@ from apps.deliverables.serializers import (
     DeliverableCreateSerializer,
     DeliverableDetailSerializer,
     DeliverableGrowthSerializer,
-    DeliverableRequestChangeSerializer,
     DeliverableListSerializer,
+    DeliverableRequestChangeSerializer,
     DeliverableUpdateSerializer,
     ReviewCreateSerializer,
     ReviewListSerializer,
@@ -113,7 +113,7 @@ class DeliverableViewSet(DRFResponseMixin, ViewSet):
     @find_queryset_object_by_query_pk(queryset=queryset, entity_name="Deliverable")
     @validate_serializer_data(serializer_class=DeliverableApproveSerializer)
     def approve(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
-        """POST /deliverables/<pk>/approve: the busibess accepts the post."""
+        """POST /deliverables/<pk>/approve: the business accepts the post."""
         deliverable: Deliverable = kwargs["object"]
         deliverable.status = Deliverable.Status.APPROVED
         deliverable.business_comment = kwargs["validated_data"]["comment"]
@@ -150,12 +150,12 @@ class DeliverableViewSet(DRFResponseMixin, ViewSet):
     @find_queryset_object_by_query_pk(queryset=queryset, entity_name="Deliverable")
     def growth(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
         """GET /deliverables/<pk>/growth: numbers of the post by day."""
-        deliverable: Deliverable = kwargs["objects"]
+        deliverable: Deliverable = kwargs["object"]
         by_day: QuerySet[DeliverableStatsSnapshot] = (
             deliverable.snapshots.filter(deleted_at__isnull=True)
             .annotate(
-                # Today minus the day before (LAG in SQL)
-                view_gain=F("views")
+                # today minus the day before (LAG in SQL)
+                views_gain=F("views")
                 - Window(expression=Lag("views"), order_by=F("date").asc()),
                 likes_gain=F("likes")
                 - Window(expression=Lag("likes"), order_by=F("date").asc()),
