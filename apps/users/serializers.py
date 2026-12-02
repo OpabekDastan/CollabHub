@@ -186,7 +186,7 @@ class PasswordResetConfirmSerializer(Serializer):
             validate_password(attrs["new_password"], user=user)
         except DjangoValidationError as error:
             raise ValidationError({"new_password": list(error.messages)}) from error
-        if not check_otp(RESET, attrs["email"], attrs["code"]):  # ✅ ФИКС №8
+        if not check_otp(RESET, attrs["email"], attrs["code"]):  
             raise ValidationError({"code": [_("The code is wrong or expired.")]})
         attrs["user"] = user
         return attrs
