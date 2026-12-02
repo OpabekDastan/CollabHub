@@ -27,7 +27,7 @@ from django.db.models import (
     URLField,
 )
 
-from apps.abstracts.models import AbstractBaseModel
+from apps.abstracts.models import AbstractBaseModel, AliveManager
 
 
 class UserRole(TextChoices):
@@ -51,7 +51,7 @@ class SocialPlatform(TextChoices):
     TELEGRAM = "telegram", "Telegram"
 
 
-class CustomUserManager(BaseUserManager):
+class CustomUserManager(AliveManager ,BaseUserManager):
     """Manager that knows how to create a user and a superuser correctly."""
 
     def create_user(
@@ -86,6 +86,7 @@ class CustomUserManager(BaseUserManager):
         extra_fields.setdefault("is_staff", True)
         extra_fields.setdefault("is_superuser", True)
         extra_fields.setdefault("role", UserRole.BUSINESS)
+        extra_fields.setdefault("is_email_verified", True)
 
         if extra_fields.get("is_staff") is not True:
             raise ValueError("Superuser must have is_staff=True")
@@ -136,7 +137,12 @@ class CustomUser(AbstractBaseUser, PermissionsMixin, AbstractBaseModel):
         verbose_name="is staff",
         help_text="Allows logging in to the admin panel.",
     )
-    prefered_language = CharField(
+    is_email_verified = BooleanField(
+        default=False,
+        verbose_name="is email verified",
+        help_text="The user entered the code from the email.",
+    )
+    preferred_language = CharField(
         max_length=LANGUAGE_MAX_LEN,
         choices=Language,
         default=Language.EN,

@@ -4,6 +4,7 @@ from django.conf import settings
 from django.conf.urls.static import static
 from django.contrib import admin
 from django.urls import URLPattern, URLResolver, include, path
+from apps.users.views import BlacklistTokenRefreshView
 
 from settings.conf import ADMIN_URL
 
@@ -14,6 +15,7 @@ urlpatterns: list[URLPattern | URLResolver] = [
     path("api/collaborations/", include("apps.collaborations.urls")),
     path("api/contracts/", include("apps.contracts.urls")),
     path("api/deliverables/", include("apps.deliverables.urls")),
+    path("api/token/refresh/", BlacklistTokenRefreshView.as_view(), name="token-refresh"),
 ]
 
 if settings.DEBUG:
