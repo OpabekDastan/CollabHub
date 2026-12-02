@@ -4,9 +4,9 @@ from typing import Any
 
 from rest_framework.pagination import BasePagination
 from rest_framework.request import Request as DRFRequest
+from rest_framework.response import Response as DRFResponse
 from rest_framework.serializers import Serializer
 from rest_framework.status import HTTP_200_OK
-from rest_framework.response import Response as DRFResponse
 
 
 class DRFResponseMixin:
@@ -25,14 +25,21 @@ class DRFResponseMixin:
         serializer_context: dict[str, Any] = {"request": request}
 
         if paginator and many:
-            objects: list[Any] = paginator.paginate_query(
+            objects: list[Any] = paginator.paginate_queryset(
                 queryset=data,
                 request=request,
                 view=self,
             )
-            serializer = serializer_class(
-                data,
+            serializer: Serializer = serializer_class(
+                objects,
                 many=many,
-                context=serializer_context,
+                context = serializer_context
             )
-            return DRFResponse(data=serializer.data, status=status_code)
+            return paginator.get_paginated_response(serializer.data)
+
+        serializer = serializer_class(
+            data,
+            many=many,
+            context = serializer_context,
+        )
+        return DRFResponse (data=serializer.data, status=status_code)

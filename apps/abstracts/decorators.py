@@ -1,14 +1,14 @@
 """Decorators for ViewSet defs(methods): find an object, validate the data."""
 
 from functools import wraps
-from typing import Callable, Any
+from typing import Any, Callable
 
-from django.db.models import QuerySet, Manager
+from django.db.models import Manager, QuerySet
+from django.utils.translation import gettext as _
 from rest_framework.request import Request as DRFRequest
+from rest_framework.response import Response as DRFResponse
 from rest_framework.serializers import Serializer
 from rest_framework.status import HTTP_400_BAD_REQUEST, HTTP_404_NOT_FOUND
-from rest_framework.response import Response as DRFResponse
-from django.utils.translation import gettext as _
 
 
 def validate_serializer_data(
@@ -33,7 +33,7 @@ def validate_serializer_data(
                 data = request.query_params
 
             if "object" in kwargs:
-                local_context["object"] = kwargs[object]
+                local_context["object"] = kwargs["object"]
 
             serializer: Serializer = serializer_class(
                 instance=local_context.get("object"),
@@ -61,7 +61,8 @@ def find_queryset_object_by_query_pk(
     queryset: QuerySet | Manager,
     entity_name: str,
 ) -> Callable:
-    """Find the object by primary key from the domain(URL). Answer 400 or  404 if the none"""
+    """Find the object by primary key from the domain(URL).
+     Answer 400 or  404 if the none."""
 
     def decorator(func: Callable) -> Callable:
         @wraps(func)
