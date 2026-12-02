@@ -163,7 +163,7 @@ class DeliverableStatsSnapshot(AbstractBaseModel):
     deliverable = ForeignKey(
         to=Deliverable,
         on_delete=PROTECT,
-        related_name="shapshots",
+        related_name="snapshots",
         verbose_name="Deliverable",
     )
     date = DateField(
