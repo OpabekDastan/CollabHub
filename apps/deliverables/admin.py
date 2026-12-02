@@ -117,7 +117,7 @@ class ReviewAdmin(SoftDeleteAdmin):
 
 
 @register(DeliverableStatsSnapshot)
-class DeliverableStatSnapshotAdmin(SoftDeleteAdmin):
+class DeliverableStatsSnapshotAdmin(SoftDeleteAdmin):
     """Daily statistics of posts, filled in by the nightly task."""
 
     list_display = ("id", "deliverable", "date", "views", "likes", "comments")
