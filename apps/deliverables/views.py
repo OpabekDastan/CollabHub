@@ -2,7 +2,9 @@
 
 from typing import Any
 
-from django.db.models import Q, QuerySet
+from django.db.models import F, Q, QuerySet, Window
+from django.db.models.functions import Lag
+from rest_framework.decorators import action
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.permissions import BasePermission, IsAdminUser, IsAuthenticated
 from rest_framework.request import Request as DRFRequest
@@ -17,8 +19,11 @@ from apps.abstracts.decorators import (
 from apps.abstracts.mixins import DRFResponseMixin
 from apps.deliverables.models import Deliverable, DeliverableStatsSnapshot, Review
 from apps.deliverables.serializers import (
+    DeliverableApproveSerializer,
     DeliverableCreateSerializer,
     DeliverableDetailSerializer,
+    DeliverableGrowthSerializer,
+    DeliverableRequestChangeSerializer,
     DeliverableListSerializer,
     DeliverableUpdateSerializer,
     ReviewCreateSerializer,
@@ -103,6 +108,66 @@ class DeliverableViewSet(DRFResponseMixin, ViewSet):
         """DELETE /deliverables/<pk>: soft delete of a post."""
         kwargs["object"].delete()
         return DRFResponse(status=HTTP_204_NO_CONTENT)
+
+    @action(methods=("POST",), detail=True, url_path="approve", url_name="approve")
+    @find_queryset_object_by_query_pk(queryset=queryset, entity_name="Deliverable")
+    @validate_serializer_data(serializer_class=DeliverableApproveSerializer)
+    def approve(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
+        """POST /deliverables/<pk>/approve: the busibess accepts the post."""
+        deliverable: Deliverable = kwargs["object"]
+        deliverable.status = Deliverable.Status.APPROVED
+        deliverable.business_comment = kwargs["validated_data"]["comment"]
+        deliverable.save(update_fields=["status", "business_comment", "updated_at"])
+        return self.get_drf_response(
+            request=request,
+            data=deliverable,
+            serializer_class=DeliverableDetailSerializer,
+        )
+
+    @action(
+        methods=("POST",),
+        detail=True,
+        url_path="request-changes",
+        url_name="request-changes",
+    )
+    @find_queryset_object_by_query_pk(queryset=queryset, entity_name="Deliverable")
+    @validate_serializer_data(serializer_class=DeliverableRequestChangeSerializer)
+    def request_changes(
+        self, request: DRFRequest, *args: Any, **kwargs: Any
+    ) -> DRFResponse:
+        """POST /deliverables/<pk>/request-changes: send the post back."""
+        deliverable: Deliverable = kwargs["object"]
+        deliverable.status = Deliverable.Status.NEEDS_CHANGES
+        deliverable.business_comment = kwargs["validated_data"]["comment"]
+        deliverable.save(update_fields=["status", "business_comment", "updated_at"])
+        return self.get_drf_response(
+            request=request,
+            data=deliverable,
+            serializer_class=DeliverableDetailSerializer,
+        )
+
+    @action(methods=("GET",), detail=True, url_path="growth", url_name="growth")
+    @find_queryset_object_by_query_pk(queryset=queryset, entity_name="Deliverable")
+    def growth(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
+        """GET /deliverables/<pk>/growth: numbers of the post by day."""
+        deliverable: Deliverable = kwargs["objects"]
+        by_day: QuerySet[DeliverableStatsSnapshot] = (
+            deliverable.snapshots.filter(deleted_at__isnull=True)
+            .annotate(
+                # Today minus the day before (LAG in SQL)
+                view_gain=F("views")
+                - Window(expression=Lag("views"), order_by=F("date").asc()),
+                likes_gain=F("likes")
+                - Window(expression=Lag("likes"), order_by=F("date").asc()),
+            )
+            .order_by("date")
+        )
+        return self.get_drf_response(
+            request=request,
+            data=by_day,
+            serializer_class=DeliverableGrowthSerializer,
+            many=True,
+        )
 
 
 class ReviewViewSet(DRFResponseMixin, ViewSet):

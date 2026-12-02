@@ -4,8 +4,11 @@ from typing import Any
 
 from django.utils.translation import gettext_lazy as _
 from rest_framework.serializers import (
+    CharField,
+    DateField,
     IntegerField,
     ModelSerializer,
+    Serializer,
     ValidationError,
 )
 
@@ -115,6 +118,35 @@ class DeliverableUpdateSerializer(DeliverableBaseSerializer):
                     {"post_url": _("This post is already submitted.")}
                 )
         return attrs
+
+
+class DeliverableApproveSerializer(Serializer):
+    """The business approves a post. The comment is not required."""
+
+    comment = CharField(required=False, allow_blank=True, default="")
+
+    def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
+        """Only a submitted post can be checked."""
+        if self.instance.status != Deliverable.Status.SUBMITTED:
+            raise ValidationError(_("Only a submitted post can be checked."))
+        return attrs
+
+
+class DeliverableRequestChangeSerializer(DeliverableApproveSerializer):
+    """The business sends a post back. The comment is required."""
+
+    comment = CharField(required=True, allow_blank=False)
+
+
+class DeliverableGrowthSerializer(Serializer):
+    """One day of the growth chart."""
+
+    date = DateField()
+    views = IntegerField()
+    likes = IntegerField()
+    comments = IntegerField()
+    views_gain = IntegerField(allow_null=True)
+    likes_gain = IntegerField(allow_null=True)
 
 
 class ReviewBaseSerializer(ModelSerializer):
