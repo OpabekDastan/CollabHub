@@ -45,7 +45,7 @@ class UserLanguageMiddleware:
             language = (
                 get_user_model()
                 .objects.filter(id=user_id)
-                .values_list("prefered_language", flat = True)
+                .values_list("preferred_language", flat = True)
                 .first()
             ) or settings.LANGUAGE_CODE
             cache.set(key, language, USER_LANGUAGE_TIMEOUT)

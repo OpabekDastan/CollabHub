@@ -6,41 +6,79 @@ from typing import Any
 
 # Django modules
 from django.core.cache import cache
+from django.db.models import Prefetch, Q, QuerySet, Sum
 from django.utils import translation
 from django.utils.translation import gettext_lazy as _
 
 # Django REST Framework
 from rest_framework.decorators import action
-from rest_framework.permissions import AllowAny, IsAuthenticated
+from rest_framework.pagination import PageNumberPagination
+from rest_framework.permissions import AllowAny, IsAdminUser, IsAuthenticated
 from rest_framework.request import Request as DRFRequest
 from rest_framework.response import Response as DRFResponse
-from rest_framework.status import HTTP_200_OK, HTTP_201_CREATED
+from rest_framework.status import (
+    HTTP_200_OK,
+    HTTP_201_CREATED,
+    HTTP_204_NO_CONTENT,
+    HTTP_404_NOT_FOUND,
+)
 from rest_framework.viewsets import ViewSet
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.views import TokenRefreshView
 
 # Project modules
-from apps.abstracts.decorators import validate_serializer_data
+from apps.abstracts.decorators import (
+    find_queryset_object_by_query_pk,
+    validate_serializer_data,
+)
 from apps.abstracts.middleware import USER_LANGUAGE_KEY, USER_LANGUAGE_TIMEOUT
 from apps.abstracts.mixins import DRFResponseMixin
 from apps.abstracts.ratelimit import rate_limit
-from apps.users.models import CustomUser
+from apps.users.models import (
+    BloggerProfile,
+    BusinessProfile,
+    CustomUser,
+    Niche,
+    SocialAccount,
+)
 from apps.users.otp import RESET, VERIFY, create_otp
 from apps.users.serializers import (
     JWT_BLACKLIST_KEY,
     BlacklistTokenRefreshSerializer,
+    BloggerNichesSerializer,
+    BloggerProfileCreateSerializer,
+    BloggerProfileDetailSerializer,
+    BloggerProfileListSerializer,
+    BloggerProfileUpdateSerializer,
+    BloggerSearchSerializer,
+    BusinessProfileCreateSerializer,
+    BusinessProfileDetailSerializer,
+    BusinessProfileListSerializer,
+    BusinessProfileUpdateSerializer,
+    CustomUserDetailSerializer,
+    CustomUserListSerializer,
     CustomUserMeSerializer,
     CustomUserUpdateSerializer,
     EmailSerializer,
     LanguageSerializer,
     LoginSerializer,
     LogoutSerializer,
+    NicheCreateSerializer,
+    NicheDetailSerializer,
+    NicheListSerializer,
+    NicheUpdateSerializer,
     PasswordResetConfirmSerializer,
     RegisterSerializer,
+    SocialAccountCreateSerializer,
+    SocialAccountDetailSerializer,
+    SocialAccountListSerializer,
+    SocialAccountUpdateSerializer,
     VerifyEmailSerializer,
 )
 from apps.users.tasks import send_password_reset_code, send_verification_code
 
+NICHES_CACHE_KEY = "users:niches"
+NICHES_CACHE_TIMEOUT = 60 * 60
 
 class BlacklistTokenRefreshView(TokenRefreshView):
     """POST /api/token/refresh/: a new access token, if refresh is not blacklisted."""
@@ -264,3 +302,461 @@ class AuthViewSet(DRFResponseMixin, ViewSet):
             },
             status=HTTP_200_OK,
         )
+
+
+class UserViewSet(DRFResponseMixin, ViewSet):
+    """Users: the list for the admin, one user, block and unblock."""
+
+    queryset = CustomUser.objects.alive()
+
+    def list(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
+        """All users that are not deleted, page by page."""
+        return self.get_drf_response(
+            request=request,
+            data=self.queryset.all(),
+            serializer_class=CustomUserListSerializer,
+            many=True,
+            paginator=PageNumberPagination(),
+        )
+
+    @find_queryset_object_by_query_pk(queryset=queryset, entity_name=_("User"))
+    def retrieve(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
+        """One user."""
+        user: CustomUser = kwargs["object"]
+        self.check_object_permissions(request, user)
+        return self.get_drf_response(
+            request=request,
+            data=user,
+            serializer_class=CustomUserDetailSerializer,
+        )
+
+    @find_queryset_object_by_query_pk(queryset=queryset, entity_name=_("User"))
+    @validate_serializer_data(serializer_class=CustomUserUpdateSerializer)
+    def update(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
+        """Change the name of a user."""
+        self.check_object_permissions(request, kwargs["object"])
+        serializer: CustomUserUpdateSerializer = kwargs["serializer"]
+        user: CustomUser = serializer.save()
+        return self.get_drf_response(
+            request=request,
+            data=user,
+            serializer_class=CustomUserDetailSerializer,
+        )
+
+    # PATCH: the same method, the decorator sees PATCH and sets partial=True
+    partial_update = update
+
+    @find_queryset_object_by_query_pk(queryset=queryset, entity_name=_("User"))
+    def destroy(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
+        """Soft delete: the user stays in the database, but can't log in."""
+        user: CustomUser = kwargs["object"]
+        self.check_object_permissions(request, user)
+        user.is_active = False
+        user.save(update_fields=["is_active", "updated_at"])
+        user.delete()
+        return DRFResponse(status=HTTP_204_NO_CONTENT)
+
+    @action(
+        methods=("POST",),
+        detail=True,
+        url_path="block",
+        url_name="block",
+        permission_classes=(IsAdminUser,),
+    )
+    @find_queryset_object_by_query_pk(queryset=queryset, entity_name=_("User"))
+    def block(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
+        """The admin turns the account off: login doesn't work."""
+        user: CustomUser = kwargs["object"]
+        self.check_object_permissions(request, user)
+        user.is_active = False
+        user.save(update_fields=["is_active", "updated_at"])
+        return self.get_drf_response(
+            request=request,
+            data=user,
+            serializer_class=CustomUserDetailSerializer,
+        )
+
+    @action(
+        methods=("POST",),
+        detail=True,
+        url_path="unblock",
+        url_name="unblock",
+        permission_classes=(IsAdminUser,),
+    )
+    @find_queryset_object_by_query_pk(queryset=queryset, entity_name=_("User"))
+    def unblock(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
+        """The admin turns the account on again."""
+        user: CustomUser = kwargs["object"]
+        self.check_object_permissions(request, user)
+        user.is_active = True
+        user.save(update_fields=["is_active", "updated_at"])
+        return self.get_drf_response(
+            request=request,
+            data=user,
+            serializer_class=CustomUserDetailSerializer,
+        )
+
+
+class NicheViewSet(DRFResponseMixin, ViewSet):
+    """Niches: everybody reads, the list comes from Redis."""
+
+    queryset = Niche.objects.alive()
+
+    def list(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
+        """All niches. The first request goes to the database, then to Redis."""
+        data: Any = cache.get(NICHES_CACHE_KEY)
+        if data is None:
+            niches: QuerySet[Niche] = self.queryset.all()
+            data = NicheListSerializer(niches, many=True).data
+            cache.set(NICHES_CACHE_KEY, data, NICHES_CACHE_TIMEOUT)
+        return DRFResponse(data=data, status=HTTP_200_OK)
+
+    @validate_serializer_data(serializer_class=NicheCreateSerializer)
+    def create(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
+        """A new niche."""
+        serializer: NicheCreateSerializer = kwargs["serializer"]
+        niche: Niche = serializer.save()
+        cache.delete(NICHES_CACHE_KEY)
+        return self.get_drf_response(
+            request=request,
+            data=niche,
+            serializer_class=NicheDetailSerializer,
+            status_code=HTTP_201_CREATED,
+        )
+
+    @find_queryset_object_by_query_pk(queryset=queryset, entity_name=_("Niche"))
+    def retrieve(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
+        """One niche."""
+        niche: Niche = kwargs["object"]
+        self.check_object_permissions(request, niche)
+        return self.get_drf_response(
+            request=request,
+            data=niche,
+            serializer_class=NicheDetailSerializer,
+        )
+
+    @find_queryset_object_by_query_pk(queryset=queryset, entity_name=_("Niche"))
+    @validate_serializer_data(serializer_class=NicheUpdateSerializer)
+    def update(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
+        """Change a niche and delete the old list from Redis."""
+        self.check_object_permissions(request, kwargs["object"])
+        serializer: NicheUpdateSerializer = kwargs["serializer"]
+        niche: Niche = serializer.save()
+        cache.delete(NICHES_CACHE_KEY)
+        return self.get_drf_response(
+            request=request,
+            data=niche,
+            serializer_class=NicheDetailSerializer,
+        )
+
+    # PATCH: the same method, the decorator sees PATCH and sets partial=True
+    partial_update = update
+
+    @find_queryset_object_by_query_pk(queryset=queryset, entity_name=_("Niche"))
+    def destroy(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
+        """Soft delete a niche and delete the old list from Redis."""
+        niche: Niche = kwargs["object"]
+        self.check_object_permissions(request, niche)
+        niche.delete()
+        cache.delete(NICHES_CACHE_KEY)
+        return DRFResponse(status=HTTP_204_NO_CONTENT)
+
+
+class BusinessProfileViewSet(DRFResponseMixin, ViewSet):
+    """Business profiles: everybody reads, the owner changes."""
+
+    queryset = BusinessProfile.objects.alive().select_related("user")
+
+    def list(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
+        """All business profiles, page by page."""
+        return self.get_drf_response(
+            request=request,
+            data=self.queryset.all(),
+            serializer_class=BusinessProfileListSerializer,
+            many=True,
+            paginator=PageNumberPagination(),
+        )
+
+    @validate_serializer_data(serializer_class=BusinessProfileCreateSerializer)
+    def create(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
+        """A profile for the logged-in user. The user is not taken from the body."""
+        serializer: BusinessProfileCreateSerializer = kwargs["serializer"]
+        profile: BusinessProfile = serializer.save(user=request.user)
+        return self.get_drf_response(
+            request=request,
+            data=profile,
+            serializer_class=BusinessProfileDetailSerializer,
+            status_code=HTTP_201_CREATED,
+        )
+
+    @find_queryset_object_by_query_pk(queryset=queryset, entity_name=_("Profile"))
+    def retrieve(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
+        """One business profile."""
+        profile: BusinessProfile = kwargs["object"]
+        self.check_object_permissions(request, profile)
+        return self.get_drf_response(
+            request=request,
+            data=profile,
+            serializer_class=BusinessProfileDetailSerializer,
+        )
+
+    @find_queryset_object_by_query_pk(queryset=queryset, entity_name=_("Profile"))
+    @validate_serializer_data(serializer_class=BusinessProfileUpdateSerializer)
+    def update(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
+        """Change the profile."""
+        self.check_object_permissions(request, kwargs["object"])
+        serializer: BusinessProfileUpdateSerializer = kwargs["serializer"]
+        profile: BusinessProfile = serializer.save()
+        return self.get_drf_response(
+            request=request,
+            data=profile,
+            serializer_class=BusinessProfileDetailSerializer,
+        )
+
+    # PATCH: the same method, the decorator sees PATCH and sets partial=True
+    partial_update = update
+
+    @find_queryset_object_by_query_pk(queryset=queryset, entity_name=_("Profile"))
+    def destroy(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
+        """Soft delete the profile."""
+        profile: BusinessProfile = kwargs["object"]
+        self.check_object_permissions(request, profile)
+        profile.delete()
+        return DRFResponse(status=HTTP_204_NO_CONTENT)
+
+    @action(methods=("GET",), detail=False, url_path="me", url_name="me")
+    def me(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
+        """The business profile of the logged-in user."""
+        profile: BusinessProfile | None = self.queryset.filter(
+            user=request.user
+        ).first()
+        if profile is None:
+            return DRFResponse(
+                data={"detail": _("You don't have a business profile yet.")},
+                status=HTTP_404_NOT_FOUND,
+            )
+        return self.get_drf_response(
+            request=request,
+            data=profile,
+            serializer_class=BusinessProfileDetailSerializer,
+        )
+
+
+class BloggerProfileViewSet(DRFResponseMixin, ViewSet):
+    """Blogger profiles: list, search, niches of a blogger."""
+
+    queryset = (
+        BloggerProfile.objects.alive()
+        .select_related("user")
+        .prefetch_related(
+            Prefetch("niches", queryset=Niche.objects.alive()),
+            Prefetch("social_accounts", queryset=SocialAccount.objects.alive()),
+        )
+        .annotate(
+            followers_total=Sum(
+                "social_accounts__followers_count",
+                filter=Q(social_accounts__deleted_at__isnull=True),
+                default=0,
+            ),
+        )
+        .order_by("nickname")
+    )
+
+    def list(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
+        """All bloggers, page by page."""
+        return self.get_drf_response(
+            request=request,
+            data=self.queryset.all(),
+            serializer_class=BloggerProfileListSerializer,
+            many=True,
+            paginator=PageNumberPagination(),
+        )
+
+    @validate_serializer_data(serializer_class=BloggerProfileCreateSerializer)
+    def create(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
+        """A profile for the logged-in blogger."""
+        serializer: BloggerProfileCreateSerializer = kwargs["serializer"]
+        profile: BloggerProfile = serializer.save(user=request.user)
+        return self.get_drf_response(
+            request=request,
+            data=self.queryset.get(pk=profile.pk),
+            serializer_class=BloggerProfileDetailSerializer,
+            status_code=HTTP_201_CREATED,
+        )
+
+    @find_queryset_object_by_query_pk(queryset=queryset, entity_name=_("Profile"))
+    def retrieve(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
+        """One blogger with niches and social accounts."""
+        profile: BloggerProfile = kwargs["object"]
+        self.check_object_permissions(request, profile)
+        return self.get_drf_response(
+            request=request,
+            data=profile,
+            serializer_class=BloggerProfileDetailSerializer,
+        )
+
+    @find_queryset_object_by_query_pk(queryset=queryset, entity_name=_("Profile"))
+    @validate_serializer_data(serializer_class=BloggerProfileUpdateSerializer)
+    def update(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
+        """Change the profile."""
+        self.check_object_permissions(request, kwargs["object"])
+        serializer: BloggerProfileUpdateSerializer = kwargs["serializer"]
+        profile: BloggerProfile = serializer.save()
+        return self.get_drf_response(
+            request=request,
+            data=self.queryset.get(pk=profile.pk),
+            serializer_class=BloggerProfileDetailSerializer,
+        )
+
+    # PATCH: the same method, the decorator sees PATCH and sets partial=True
+    partial_update = update
+
+    @find_queryset_object_by_query_pk(queryset=queryset, entity_name=_("Profile"))
+    def destroy(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
+        """Soft delete the profile."""
+        profile: BloggerProfile = kwargs["object"]
+        self.check_object_permissions(request, profile)
+        profile.delete()
+        return DRFResponse(status=HTTP_204_NO_CONTENT)
+
+    @action(methods=("GET",), detail=False, url_path="me", url_name="me")
+    def me(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
+        """The blogger profile of the logged-in user."""
+        profile: BloggerProfile | None = self.queryset.filter(
+            user=request.user
+        ).first()
+        if profile is None:
+            return DRFResponse(
+                data={"detail": _("You don't have a blogger profile yet.")},
+                status=HTTP_404_NOT_FOUND,
+            )
+        return self.get_drf_response(
+            request=request,
+            data=profile,
+            serializer_class=BloggerProfileDetailSerializer,
+        )
+
+    @action(methods=("GET",), detail=False, url_path="search", url_name="search")
+    @rate_limit(scope="user", limit=20, period="minute")
+    @validate_serializer_data(serializer_class=BloggerSearchSerializer)
+    def search(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
+        """Find bloggers: ?niche=1&city=Almaty&price_min=&price_max=&min_followers="""
+        filters: dict[str, Any] = kwargs["validated_data"]
+        bloggers: QuerySet[BloggerProfile] = self.queryset.all()
+
+        if "niche" in filters:
+            bloggers = bloggers.filter(niches__id=filters["niche"])
+        if "city" in filters:
+            bloggers = bloggers.filter(city__iexact=filters["city"])
+        if "price_min" in filters:
+            bloggers = bloggers.filter(price_per_post__gte=filters["price_min"])
+        if "price_max" in filters:
+            bloggers = bloggers.filter(price_per_post__lte=filters["price_max"])
+        if "min_followers" in filters:
+            bloggers = bloggers.filter(followers_total__gte=filters["min_followers"])
+
+        return self.get_drf_response(
+            request=request,
+            data=bloggers,
+            serializer_class=BloggerProfileListSerializer,
+            many=True,
+            paginator=PageNumberPagination(),
+        )
+
+    @action(methods=("PUT",), detail=True, url_path="niches", url_name="niches")
+    @find_queryset_object_by_query_pk(queryset=queryset, entity_name=_("Profile"))
+    @validate_serializer_data(serializer_class=BloggerNichesSerializer)
+    def set_niches(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
+        """Replace all niches of the blogger: {"niches": [1, 3]}."""
+        profile: BloggerProfile = kwargs["object"]
+        self.check_object_permissions(request, profile)
+        profile.niches.set(kwargs["validated_data"]["niches"])
+        return self.get_drf_response(
+            request=request,
+            data=self.queryset.get(pk=profile.pk),
+            serializer_class=BloggerProfileDetailSerializer,
+        )
+
+
+class SocialAccountViewSet(DRFResponseMixin, ViewSet):
+    """Social accounts of bloggers. Only the admin verifies them."""
+
+    queryset = SocialAccount.objects.alive().select_related("blogger")
+
+    def list(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
+        """All social accounts, page by page."""
+        return self.get_drf_response(
+            request=request,
+            data=self.queryset.all(),
+            serializer_class=SocialAccountListSerializer,
+            many=True,
+            paginator=PageNumberPagination(),
+        )
+
+    @validate_serializer_data(serializer_class=SocialAccountCreateSerializer)
+    def create(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
+        """A new account for the profile of the logged-in blogger."""
+        serializer: SocialAccountCreateSerializer = kwargs["serializer"]
+        account: SocialAccount = serializer.save()
+        return self.get_drf_response(
+            request=request,
+            data=account,
+            serializer_class=SocialAccountDetailSerializer,
+            status_code=HTTP_201_CREATED,
+        )
+
+    @find_queryset_object_by_query_pk(queryset=queryset, entity_name=_("Account"))
+    def retrieve(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
+        """One social account."""
+        account: SocialAccount = kwargs["object"]
+        self.check_object_permissions(request, account)
+        return self.get_drf_response(
+            request=request,
+            data=account,
+            serializer_class=SocialAccountDetailSerializer,
+        )
+
+    @find_queryset_object_by_query_pk(queryset=queryset, entity_name=_("Account"))
+    @validate_serializer_data(serializer_class=SocialAccountUpdateSerializer)
+    def update(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
+        """Change the account."""
+        self.check_object_permissions(request, kwargs["object"])
+        serializer: SocialAccountUpdateSerializer = kwargs["serializer"]
+        account: SocialAccount = serializer.save()
+        return self.get_drf_response(
+            request=request,
+            data=account,
+            serializer_class=SocialAccountDetailSerializer,
+        )
+
+    # PATCH: the same method, the decorator sees PATCH and sets partial=True
+    partial_update = update
+
+    @find_queryset_object_by_query_pk(queryset=queryset, entity_name=_("Account"))
+    def destroy(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
+        """Soft delete the account."""
+        account: SocialAccount = kwargs["object"]
+        self.check_object_permissions(request, account)
+        account.delete()
+        return DRFResponse(status=HTTP_204_NO_CONTENT)
+
+    @action(
+        methods=("POST",),
+        detail=True,
+        url_path="verify",
+        url_name="verify",
+        permission_classes=(IsAdminUser,),
+    )
+    @find_queryset_object_by_query_pk(queryset=queryset, entity_name=_("Account"))
+    def verify(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
+        """The admin checked that the account belongs to the blogger."""
+        account: SocialAccount = kwargs["object"]
+        self.check_object_permissions(request, account)
+        account.is_verified = True
+        account.save(update_fields=["is_verified", "updated_at"])
+        return self.get_drf_response(
+            request=request,
+            data=account,
+            serializer_class=SocialAccountDetailSerializer,
+        )
+

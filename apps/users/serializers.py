@@ -7,14 +7,18 @@ from typing import Any
 from django.contrib.auth.password_validation import validate_password
 from django.core.cache import cache
 from django.core.exceptions import ValidationError as DjangoValidationError
+from django.db.models import QuerySet
 from django.utils.translation import gettext_lazy as _
 
 # Django REST Framework
 from rest_framework.serializers import (
     CharField,
     ChoiceField,
+    DecimalField,
     EmailField,
+    IntegerField,
     ModelSerializer,
+    PrimaryKeyRelatedField,
     Serializer,
     ValidationError,
 )
@@ -23,7 +27,14 @@ from rest_framework_simplejwt.serializers import TokenRefreshSerializer
 from rest_framework_simplejwt.tokens import RefreshToken
 
 # Project modules
-from apps.users.models import CustomUser, Language
+from apps.users.models import (
+    BloggerProfile,
+    BusinessProfile,
+    CustomUser,
+    Language,
+    Niche,
+    SocialAccount,
+)
 from apps.users.otp import OTP_LENGTH, RESET, VERIFY, check_otp
 
 PASSWORD_MAX_LEN = 128
@@ -186,7 +197,7 @@ class PasswordResetConfirmSerializer(Serializer):
             validate_password(attrs["new_password"], user=user)
         except DjangoValidationError as error:
             raise ValidationError({"new_password": list(error.messages)}) from error
-        if not check_otp(RESET, attrs["email"], attrs["code"]):  
+        if not check_otp(RESET, attrs["email"], attrs["code"]):
             raise ValidationError({"code": [_("The code is wrong or expired.")]})
         attrs["user"] = user
         return attrs
@@ -241,5 +252,437 @@ class LanguageSerializer(Serializer):
         if "preferred_language" not in attrs:
             raise ValidationError(
                 {"preferred_language": [_("This field is required.")]}
+            )
+        return attrs
+
+
+# ---------- Users ----------
+
+
+class CustomUserListSerializer(CustomUserBaseSerializer):
+    """A user in the list for the admin."""
+
+    class Meta(CustomUserBaseSerializer.Meta):
+        """Meta class for CustomUserListSerializer."""
+
+        fields = (
+            "id",
+            "email",
+            "full_name",
+            "role",
+            "is_active",
+        )
+
+
+class CustomUserDetailSerializer(CustomUserBaseSerializer):
+    """One user with all public fields."""
+
+    class Meta(CustomUserBaseSerializer.Meta):
+        """Meta class for CustomUserDetailSerializer."""
+
+        fields = (
+            "id",
+            "email",
+            "full_name",
+            "role",
+            "preferred_language",
+            "is_active",
+            "is_email_verified",
+            "is_staff",
+            "created_at",
+            "updated_at",
+        )
+
+
+# ---------- Niches ----------
+
+
+class NicheBaseSerializer(ModelSerializer):
+    """Base serializer for Niche."""
+
+    class Meta:
+        """Meta class for NicheBaseSerializer."""
+
+        model = Niche
+        fields = "__all__"
+
+    def validate_name(self, value: str) -> str:
+        """Two not deleted niches can't have one name."""
+        niches: QuerySet[Niche] = Niche.objects.alive().filter(name__iexact=value)
+        if self.instance is not None:
+            niches = niches.exclude(pk=self.instance.pk)
+        if niches.exists():
+            raise ValidationError(_("A niche with this name already exists."))
+        return value
+
+    def validate_slug(self, value: str) -> str:
+        """Two not deleted niches can't have one slug."""
+        niches: QuerySet[Niche] = Niche.objects.alive().filter(slug=value)
+        if self.instance is not None:
+            niches = niches.exclude(pk=self.instance.pk)
+        if niches.exists():
+            raise ValidationError(_("A niche with this slug already exists."))
+        return value
+
+class NicheListSerializer(NicheBaseSerializer):
+    """A niche in a list."""
+
+    class Meta(NicheBaseSerializer.Meta):
+        """Meta class for NicheListSerializer."""
+
+        fields = (
+            "id",
+            "name",
+            "slug",
+        )
+
+
+class NicheDetailSerializer(NicheBaseSerializer):
+    """One niche with the description."""
+
+    class Meta(NicheBaseSerializer.Meta):
+        """Meta class for NicheDetailSerializer."""
+
+        fields = (
+            "id",
+            "name",
+            "slug",
+            "description",
+            "created_at",
+            "updated_at",
+        )
+
+
+class NicheCreateSerializer(NicheBaseSerializer):
+    """Data for a new niche."""
+
+    class Meta(NicheBaseSerializer.Meta):
+        """Meta class for NicheCreateSerializer."""
+
+        fields = (
+            "name",
+            "slug",
+            "description",
+        )
+
+
+class NicheUpdateSerializer(NicheCreateSerializer):
+    """Data for changing a niche: the same fields as for a new one."""
+
+    class Meta(NicheCreateSerializer.Meta):
+        """Meta class for NicheUpdateSerializer."""
+
+
+# ---------- Business profiles ----------
+
+
+class BusinessProfileBaseSerializer(ModelSerializer):
+    """Base serializer for BusinessProfile."""
+
+    class Meta:
+        """Meta class for BusinessProfileBaseSerializer."""
+
+        model = BusinessProfile
+        fields = "__all__"
+
+
+class BusinessProfileListSerializer(BusinessProfileBaseSerializer):
+    """A business profile in a list."""
+
+    class Meta(BusinessProfileBaseSerializer.Meta):
+        """Meta class for BusinessProfileListSerializer."""
+
+        fields = (
+            "id",
+            "user",
+            "company_name",
+            "city",
+        )
+
+
+class BusinessProfileDetailSerializer(BusinessProfileBaseSerializer):
+    """One business profile."""
+
+    user_full_name = CharField(source="user.full_name", read_only=True)
+
+    class Meta(BusinessProfileBaseSerializer.Meta):
+        """Meta class for BusinessProfileDetailSerializer."""
+
+        fields = (
+            "id",
+            "user",
+            "user_full_name",
+            "company_name",
+            "description",
+            "website",
+            "city",
+            "created_at",
+            "updated_at",
+        )
+
+
+class BusinessProfileCreateSerializer(BusinessProfileBaseSerializer):
+    """Data for a new business profile. The user comes from the token."""
+
+    class Meta(BusinessProfileBaseSerializer.Meta):
+        """Meta class for BusinessProfileCreateSerializer."""
+
+        fields = (
+            "company_name",
+            "description",
+            "website",
+            "city",
+        )
+
+    def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
+        """One user can have only one business profile."""
+        user: CustomUser = self.context["request"].user
+        if BusinessProfile.objects.filter(user=user).exists():
+            raise ValidationError(_("You already have a business profile."))
+        return attrs
+
+
+class BusinessProfileUpdateSerializer(BusinessProfileBaseSerializer):
+    """Data for changing a business profile."""
+
+    class Meta(BusinessProfileBaseSerializer.Meta):
+        """Meta class for BusinessProfileUpdateSerializer."""
+
+        fields = (
+            "company_name",
+            "description",
+            "website",
+            "city",
+        )
+
+
+# ---------- Social accounts ----------
+
+
+class SocialAccountBaseSerializer(ModelSerializer):
+    """Base serializer for SocialAccount."""
+
+    class Meta:
+        """Meta class for SocialAccountBaseSerializer."""
+
+        model = SocialAccount
+        fields = "__all__"
+
+
+class SocialAccountListSerializer(SocialAccountBaseSerializer):
+    """A social account in a list."""
+
+    class Meta(SocialAccountBaseSerializer.Meta):
+        """Meta class for SocialAccountListSerializer."""
+
+        fields = (
+            "id",
+            "blogger",
+            "platform",
+            "username",
+            "followers_count",
+            "is_verified",
+        )
+
+
+class SocialAccountDetailSerializer(SocialAccountBaseSerializer):
+    """One social account."""
+
+    class Meta(SocialAccountBaseSerializer.Meta):
+        """Meta class for SocialAccountDetailSerializer."""
+
+        fields = (
+            "id",
+            "blogger",
+            "platform",
+            "username",
+            "profile_url",
+            "followers_count",
+            "is_verified",
+            "created_at",
+            "updated_at",
+        )
+
+
+class SocialAccountCreateSerializer(SocialAccountBaseSerializer):
+    """Data for a new account. The blogger profile comes from the token."""
+
+    class Meta(SocialAccountBaseSerializer.Meta):
+        """Meta class for SocialAccountCreateSerializer."""
+
+        fields = (
+            "platform",
+            "username",
+            "profile_url",
+            "followers_count",
+        )
+
+    def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
+        """The blogger needs a profile and only one account on each platform."""
+        user: CustomUser = self.context["request"].user
+        blogger: BloggerProfile | None = (
+            BloggerProfile.objects.alive().filter(user=user).first()
+        )
+        if blogger is None:
+            raise ValidationError(_("Create a blogger profile first."))
+
+        platform_is_used: bool = (
+            SocialAccount.objects.alive()
+            .filter(blogger=blogger, platform=attrs["platform"])
+            .exists()
+        )
+        if platform_is_used:
+            raise ValidationError(
+                {"platform": [_("You already have an account on this platform.")]}
+            )
+        attrs["blogger"] = blogger
+        return attrs
+
+
+class SocialAccountUpdateSerializer(SocialAccountBaseSerializer):
+    """Data for changing an account. Platform and is_verified don't change."""
+
+    class Meta(SocialAccountBaseSerializer.Meta):
+        """Meta class for SocialAccountUpdateSerializer."""
+
+        fields = (
+            "username",
+            "profile_url",
+            "followers_count",
+        )
+
+
+# ---------- Blogger profiles ----------
+
+
+class BloggerProfileBaseSerializer(ModelSerializer):
+    """Base serializer for BloggerProfile."""
+
+    class Meta:
+        """Meta class for BloggerProfileBaseSerializer."""
+
+        model = BloggerProfile
+        fields = "__all__"
+
+    def validate_nickname(self, value: str) -> str:
+        """Two not deleted bloggers can't have one nickname."""
+        bloggers: QuerySet[BloggerProfile] = BloggerProfile.objects.alive().filter(
+            nickname__iexact=value
+        )
+        if self.instance is not None:
+            bloggers = bloggers.exclude(pk=self.instance.pk)
+        if bloggers.exists():
+            raise ValidationError(_("This nickname is already taken."))
+        return value
+
+
+class BloggerProfileListSerializer(BloggerProfileBaseSerializer):
+    """A blogger in a list: with niches and the sum of followers."""
+
+    niches = NicheListSerializer(many=True, read_only=True)
+    followers_total = IntegerField(read_only=True)
+
+    class Meta(BloggerProfileBaseSerializer.Meta):
+        """Meta class for BloggerProfileListSerializer."""
+
+        fields = (
+            "id",
+            "nickname",
+            "city",
+            "price_per_post",
+            "followers_total",
+            "niches",
+        )
+
+
+class BloggerProfileDetailSerializer(BloggerProfileBaseSerializer):
+    """One blogger with niches and social accounts."""
+
+    niches = NicheListSerializer(many=True, read_only=True)
+    social_accounts = SocialAccountListSerializer(many=True, read_only=True)
+    followers_total = IntegerField(read_only=True)
+
+    class Meta(BloggerProfileBaseSerializer.Meta):
+        """Meta class for BloggerProfileDetailSerializer."""
+
+        fields = (
+            "id",
+            "user",
+            "nickname",
+            "bio",
+            "city",
+            "price_per_post",
+            "followers_total",
+            "niches",
+            "social_accounts",
+            "created_at",
+            "updated_at",
+        )
+
+
+class BloggerProfileCreateSerializer(BloggerProfileBaseSerializer):
+    """Data for a new blogger profile. The user comes from the token."""
+
+    niches = PrimaryKeyRelatedField(
+        many=True,
+        required=False,
+        queryset=Niche.objects.alive(),
+    )
+
+    class Meta(BloggerProfileBaseSerializer.Meta):
+        """Meta class for BloggerProfileCreateSerializer."""
+
+        fields = (
+            "nickname",
+            "bio",
+            "city",
+            "price_per_post",
+            "niches",
+        )
+
+    def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
+        """One user can have only one blogger profile."""
+        user: CustomUser = self.context["request"].user
+        if BloggerProfile.objects.filter(user=user).exists():
+            raise ValidationError(_("You already have a blogger profile."))
+        return attrs
+
+
+class BloggerProfileUpdateSerializer(BloggerProfileBaseSerializer):
+    """Data for changing a blogger profile. Niches change at <pk>/niches."""
+
+    class Meta(BloggerProfileBaseSerializer.Meta):
+        """Meta class for BloggerProfileUpdateSerializer."""
+
+        fields = (
+            "nickname",
+            "bio",
+            "city",
+            "price_per_post",
+        )
+
+
+class BloggerNichesSerializer(Serializer):
+    """The new list of niches of a blogger: [1, 3, 5]."""
+
+    niches = PrimaryKeyRelatedField(many=True, queryset=Niche.objects.alive())
+
+
+class BloggerSearchSerializer(Serializer):
+    """Filters of the blogger search from the URL: ?niche=1&city=Almaty."""
+
+    niche = IntegerField(required=False, min_value=1)
+    city = CharField(required=False, max_length=BloggerProfile.CITY_MAX_LEN)
+    price_min = DecimalField(required=False, max_digits=10, decimal_places=2)
+    price_max = DecimalField(required=False, max_digits=10, decimal_places=2)
+    min_followers = IntegerField(required=False, min_value=0)
+
+    def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
+        """price_min can't be bigger than price_max."""
+        price_min: Any = attrs.get("price_min")
+        price_max: Any = attrs.get("price_max")
+        if price_min is not None and price_max is not None and price_min > price_max:
+            raise ValidationError(
+                {"price_min": [_("price_min must not be bigger than price_max.")]}
             )
         return attrs
