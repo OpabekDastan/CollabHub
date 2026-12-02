@@ -3,6 +3,7 @@
 from typing import Any, Callable
 
 from django.conf import settings
+from django.contrib.auth import get_user_model
 from django.core.cache import cache
 from django.http import HttpRequest, HttpResponse
 from django.utils import translation
@@ -42,7 +43,7 @@ class UserLanguageMiddleware:
         language: str | None = cache.get(key)
         if language is None:
             language = (
-                self.get_user_model()
+                get_user_model()
                 .objects.filter(id=user_id)
                 .values_list("prefered_language", flat = True)
                 .first()
