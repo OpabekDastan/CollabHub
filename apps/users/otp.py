@@ -5,31 +5,31 @@ import secrets
 from django.core.cache import cache
 
 OTP_LENGTH = 6
-OTP_TIMEOUT = 60*10 #60 sec*10 = 10min
+OTP_TIMEOUT = 60 * 10  # 60 sec*10 = 10min
 OTP_MAX_ATTEMPTS = 5
 VERIFY = "verify"
 RESET = "reset"
 
 
-def get_otp_key(purpose: str, email: str)-> str:
+def get_otp_key(purpose: str, email: str) -> str:
     """Key of the code:otp:verify:<email>."""
     return f"otp:{purpose}:{email}"
 
 
-def get_attempts_key(purpose:str, email: str) -> str:
+def get_attempts_key(purpose: str, email: str) -> str:
     """counter of wrong codes"""
     return f"otp:{purpose}:attempts:{email}"
 
 
-def create_otp(purpose:str,email:str)->str:
+def create_otp(purpose: str, email: str) -> str:
     """Making the new 6-digit code and saving it in redis"""
-    code: str = str(secrets.randbelow(10*OTP_LENGTH)).zfill(OTP_LENGTH)
+    code: str = str(secrets.randbelow(10 * OTP_LENGTH)).zfill(OTP_LENGTH)
     cache.set(get_otp_key(purpose, email), code, OTP_TIMEOUT)
     cache.delete(get_attempts_key(purpose, email))
     return code
 
 
-def get_otp(purpose: str, email: str) -> str |None:
+def get_otp(purpose: str, email: str) -> str | None:
     """Return the saved code, or None if it is over"""
     return cache.get(get_otp_key(purpose, email))
 

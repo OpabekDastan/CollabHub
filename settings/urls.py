@@ -17,7 +17,7 @@ urlpatterns: list[URLPattern | URLResolver] = [
     path("api/deliverables/", include("apps.deliverables.urls")),
     path(
         "api/token/refresh/", BlacklistTokenRefreshView.as_view(), name="token-refresh"
-        ),
+    ),
 ]
 
 if settings.DEBUG:

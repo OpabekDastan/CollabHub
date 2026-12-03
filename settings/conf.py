@@ -49,7 +49,7 @@ CELERY_ACCEPT_CONTENT = ["json"]
 CELERY_TASK_SERIALIZER = "json"
 CELERY_RESULT_SERIALIZER = "json"
 CELERY_BEAT_SCHEDULE = {
-    "users-cleanup-unverified-users":{
+    "users-cleanup-unverified-users": {
         "task": "users.cleanup_unverified_users",
         "schedule": crontab(hour=3, minute=0),
     }

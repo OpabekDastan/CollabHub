@@ -19,7 +19,8 @@ from apps.users.otp import OTP_TIMEOUT, RESET, VERIFY, get_otp
 
 UNVERIFIED_USER_DAYS = 7
 
-def send_code_email(user: CustomUser, purpose: str)-> str:
+
+def send_code_email(user: CustomUser, purpose: str) -> str:
     code: str | None = get_otp(purpose, user.email)
     if code is None:
         return f"No active code for {user.email}"

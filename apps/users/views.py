@@ -89,7 +89,7 @@ from apps.users.serializers import (
 )
 from apps.users.tasks import send_password_reset_code, send_verification_code
 
-NICHES_CACHE_KEY = "users:niches"
+NICHES_CACHE_KEY = "users:niches:{language}"
 NICHES_CACHE_TIMEOUT = 60 * 60  # 1 hour
 
 
@@ -425,11 +425,12 @@ class NicheViewSet(DRFResponseMixin, ViewSet):
 
     def list(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
         """All niches. The first request goes to the database, then to Redis."""
-        data: Any = cache.get(NICHES_CACHE_KEY)
+        key: str = NICHES_CACHE_KEY.format(language=translation.get_language())
+        data: Any = cache.get(key)
         if data is None:
             niches: QuerySet[Niche] = self.queryset.all()
             data = NicheListSerializer(niches, many=True).data
-            cache.set(NICHES_CACHE_KEY, data, NICHES_CACHE_TIMEOUT)
+            cache.set(key, data, NICHES_CACHE_TIMEOUT)
         return DRFResponse(data=data, status=HTTP_200_OK)
 
     @validate_serializer_data(serializer_class=NicheCreateSerializer)
@@ -437,7 +438,7 @@ class NicheViewSet(DRFResponseMixin, ViewSet):
         """A new niche."""
         serializer: NicheCreateSerializer = kwargs["serializer"]
         niche: Niche = serializer.save()
-        cache.delete(NICHES_CACHE_KEY)
+        cache.delete_pattern(NICHES_CACHE_KEY.format(language="*"))
         return self.get_drf_response(
             request=request,
             data=niche,
@@ -463,7 +464,7 @@ class NicheViewSet(DRFResponseMixin, ViewSet):
         self.check_object_permissions(request, kwargs["object"])
         serializer: NicheUpdateSerializer = kwargs["serializer"]
         niche: Niche = serializer.save()
-        cache.delete(NICHES_CACHE_KEY)
+        cache.delete_pattern(NICHES_CACHE_KEY.format(language="*"))
         return self.get_drf_response(
             request=request,
             data=niche,
@@ -479,7 +480,7 @@ class NicheViewSet(DRFResponseMixin, ViewSet):
         niche: Niche = kwargs["object"]
         self.check_object_permissions(request, niche)
         niche.delete()
-        cache.delete(NICHES_CACHE_KEY)
+        cache.delete_pattern(NICHES_CACHE_KEY.format(language="*"))
         return DRFResponse(status=HTTP_204_NO_CONTENT)
 
 

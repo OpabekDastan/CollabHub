@@ -20,6 +20,7 @@ from rest_framework.serializers import (
     ModelSerializer,
     PrimaryKeyRelatedField,
     Serializer,
+    SerializerMethodField,
     ValidationError,
 )
 from rest_framework_simplejwt.exceptions import TokenError
@@ -243,7 +244,7 @@ class CustomUserUpdateSerializer(CustomUserBaseSerializer):
 
 
 class LanguageSerializer(Serializer):
-    """The new language of the user: en, ru or kk"""
+    """The new language of the user: en, ru or kk."""
 
     preferred_language = ChoiceField(choices=Language.choices)
 
@@ -324,8 +325,11 @@ class NicheBaseSerializer(ModelSerializer):
             raise ValidationError(_("A niche with this slug already exists."))
         return value
 
+
 class NicheListSerializer(NicheBaseSerializer):
-    """A niche in a list."""
+    """A niche in a list. The name comes in the language of the request."""
+
+    name = SerializerMethodField()
 
     class Meta(NicheBaseSerializer.Meta):
         """Meta class for NicheListSerializer."""
@@ -336,11 +340,17 @@ class NicheListSerializer(NicheBaseSerializer):
             "slug",
         )
 
+    def get_name(self, obj: Niche) -> str:
+        """The name in en, ru or kk."""
+        return obj.get_translated("name")
 
-class NicheDetailSerializer(NicheBaseSerializer):
-    """One niche with the description."""
 
-    class Meta(NicheBaseSerializer.Meta):
+class NicheDetailSerializer(NicheListSerializer):
+    """One niche with the description in the language of the request."""
+
+    description = SerializerMethodField()
+
+    class Meta(NicheListSerializer.Meta):
         """Meta class for NicheDetailSerializer."""
 
         fields = (
@@ -352,17 +362,25 @@ class NicheDetailSerializer(NicheBaseSerializer):
             "updated_at",
         )
 
+    def get_description(self, obj: Niche) -> str:
+        """The description in en, ru or kk."""
+        return obj.get_translated("description")
+
 
 class NicheCreateSerializer(NicheBaseSerializer):
-    """Data for a new niche."""
+    """Data for a new niche: English fields and their translations."""
 
     class Meta(NicheBaseSerializer.Meta):
         """Meta class for NicheCreateSerializer."""
 
         fields = (
             "name",
+            "name_ru",
+            "name_kk",
             "slug",
             "description",
+            "description_ru",
+            "description_kk",
         )
 
 
