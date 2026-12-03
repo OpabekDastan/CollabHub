@@ -19,6 +19,7 @@ from django.db.models import (
     UniqueConstraint,
     URLField,
 )
+from django.utils.translation import gettext_lazy as _
 
 from apps.abstracts.models import AbstractBaseModel
 
@@ -27,9 +28,9 @@ class Deliverable(AbstractBaseModel):
     """A post / story / video that the blogger published under a contract."""
 
     class Status(TextChoices):
-        SUBMITTED = "submitted", "Submitted"
-        APPROVED = "approved", "Approved"
-        NEEDS_CHANGES = "needs_changes", "Needs changes"
+        SUBMITTED = "submitted", _("Submitted")
+        APPROVED = "approved", _("Approved")
+        NEEDS_CHANGES = "needs_changes", _("Needs changes")
 
     STATUS_MAX_LEN = 20
 

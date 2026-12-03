@@ -28,6 +28,7 @@ DJANGO_AND_THIRD_PARTY_APPS = [
     "django.contrib.staticfiles",
     "rest_framework",
     "rest_framework_simplejwt",
+    "corsheaders",
 ]
 PROJECT_APPS = [
     "apps.abstracts.apps.AbstractsConfig",
@@ -44,6 +45,8 @@ INSTALLED_APPS = DJANGO_AND_THIRD_PARTY_APPS + PROJECT_APPS
 #
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "whitenoise.middleware.WhiteNoiseMiddleware",
+    "corsheaders.middleware.CorsMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -81,6 +84,9 @@ AUTH_PASSWORD_VALIDATORS = [
     {
         "NAME": "django.contrib.auth.password_validation.NumericPasswordValidator",
     },
+    {
+        "NAME": "apps.users.validators.DigitAndSymbolValidator",
+    },
 ]
 
 # ----------------------------------------------
@@ -98,7 +104,7 @@ USE_I18N = True
 USE_TZ = True
 
 # ----------------------------------------------
-# Static | Media
+# Celery
 #
 CELERY_TIMEZONE = TIME_ZONE
 
@@ -106,6 +112,7 @@ CELERY_TIMEZONE = TIME_ZONE
 # Static | Media
 #
 STATIC_URL = "static/"
+STATIC_ROOT = os.path.join(BASE_DIR, "staticfiles")
 MEDIA_URL = "media/"
 MEDIA_ROOT = os.path.join(BASE_DIR, "media")
 

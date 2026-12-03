@@ -4,7 +4,7 @@ from settings.base import *  # noqa: F403
 
 DEBUG = True
 
-ALLOWED_HOSTS: list[str] = []
+ALLOWED_HOSTS: list[str] = ["*"]
 
 DATABASES = {
     "default": {

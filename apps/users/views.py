@@ -5,6 +5,7 @@ import time
 from typing import Any
 
 # Django modules
+from django.conf import settings
 from django.core.cache import cache
 from django.db.models import Prefetch, Q, QuerySet, Sum
 from django.utils import translation
@@ -129,14 +130,13 @@ class AuthViewSet(DRFResponseMixin, ViewSet):
         """Create a not active user and send a code to the email."""
         serializer: RegisterSerializer = kwargs["serializer"]
         user: CustomUser = serializer.save()
-        create_otp(VERIFY, user.email)
+        code: str = create_otp(VERIFY, user.email)
         send_verification_code.delay(user_id=user.id)
-        return self.get_drf_response(
-            request=request,
-            data=user,
-            serializer_class=CustomUserMeSerializer,
-            status_code=HTTP_201_CREATED,
-        )
+        data: dict[str, Any] = dict(CustomUserMeSerializer(user).data)
+        if settings.EXPOSE_OTP:
+            # demo mode without an email server: the code comes back in the answer
+            data["dev_code"] = code
+        return DRFResponse(data=data, status=HTTP_201_CREATED)
 
     @action(
         methods=("POST",),
@@ -174,13 +174,15 @@ class AuthViewSet(DRFResponseMixin, ViewSet):
             .filter(email=email, is_email_verified=False)
             .first()
         )
+        data: dict[str, Any] = {
+            "detail": _("If this email waits for a code, we sent a new one.")
+        }
         if user is not None:
-            create_otp(VERIFY, user.email)
+            code: str = create_otp(VERIFY, user.email)
             send_verification_code.delay(user_id=user.id)
-        return DRFResponse(
-            data={"detail": _("If this email waits for a code, we sent a new one.")},
-            status=HTTP_200_OK,
-        )
+            if settings.EXPOSE_OTP:
+                data["dev_code"] = code
+        return DRFResponse(data=data, status=HTTP_200_OK)
 
     @action(
         methods=("POST",),
@@ -229,13 +231,15 @@ class AuthViewSet(DRFResponseMixin, ViewSet):
         user: CustomUser | None = (
             CustomUser.objects.alive().filter(email=email, is_active=True).first()
         )
+        data: dict[str, Any] = {
+            "detail": _("If this email is registered, we sent a code to it.")
+        }
         if user is not None:
-            create_otp(RESET, user.email)
+            code: str = create_otp(RESET, user.email)
             send_password_reset_code.delay(user_id=user.id)
-        return DRFResponse(
-            data={"detail": _("If this email is registered, we sent a code to it.")},
-            status=HTTP_200_OK,
-        )
+            if settings.EXPOSE_OTP:
+                data["dev_code"] = code
+        return DRFResponse(data=data, status=HTTP_200_OK)
 
     @action(
         methods=("POST",),

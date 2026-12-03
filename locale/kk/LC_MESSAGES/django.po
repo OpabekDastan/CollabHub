@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-03 06:10+0500\n"
+"POT-Creation-Date: 2026-12-03 10:07+0500\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -17,14 +17,470 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n!=1);\n"
-#: .\settings\base.py:91
+
+#: .\apps\campaigns\models.py:34 .\apps\contracts\models.py:24
+msgid "Draft"
+msgstr "Жоба"
+
+#: .\apps\campaigns\models.py:35
+msgid "Active"
+msgstr "Белсенді"
+
+#: .\apps\campaigns\models.py:36
+msgid "Closed"
+msgstr "Жабық"
+
+#: .\apps\campaigns\models.py:132
+msgid "user"
+msgstr "пайдаланушы"
+
+#: .\apps\campaigns\models.py:138 .\apps\collaborations\models.py:44
+msgid "campaign"
+msgstr "науқан"
+
+#: .\apps\campaigns\models.py:144
+msgid "note"
+msgstr "жазба"
+
+#: .\apps\campaigns\models.py:150
+msgid "saved campaign"
+msgstr "сақталған науқан"
+
+#: .\apps\campaigns\models.py:151
+msgid "saved campaigns"
+msgstr "сақталған науқандар"
+
+#: .\apps\campaigns\permissions.py:15 .\apps\collaborations\permissions.py:63
+msgid "Only the owner of the campaign can do this."
+msgstr "Мұны тек науқан иесі жасай алады."
+
+#: .\apps\campaigns\permissions.py:31
+msgid "A closed campaign cannot be changed."
+msgstr "Жабық науқанды өзгертуге болмайды."
+
+#: .\apps\campaigns\permissions.py:47
+msgid "This campaign is not public."
+msgstr "Бұл науқан жарияланбаған."
+
+#: .\apps\campaigns\serializers.py:191
+msgid "The title must have at least 3 characters."
+msgstr "Атауы кемінде 3 таңбадан тұруы керек."
+
+#: .\apps\campaigns\serializers.py:197
+msgid "The budget must be bigger than zero."
+msgstr "Бюджет нөлден үлкен болуы керек."
+
+#: .\apps\campaigns\serializers.py:209
+msgid "The end date must not be before the start date."
+msgstr "Аяқталу күні басталу күнінен ерте болмауы керек."
+
+#: .\apps\campaigns\serializers.py:223
+msgid "You already have a campaign with this title."
+msgstr "Сізде осындай атаумен науқан бар."
+
+#: .\apps\campaigns\serializers.py:234
+msgid "The end date cannot be in the past."
+msgstr "Аяқталу күні өткен уақытта болмауы керек."
+
+#: .\apps\campaigns\serializers.py:267
+msgid "budget_min must not be bigger than budget_max."
+msgstr "budget_min мәні budget_max мәнінен үлкен болмауы керек."
+
+#: .\apps\campaigns\serializers.py:308
+msgid "You already saved this campaign."
+msgstr "Сіз бұл науқанды сақтап қойғансыз."
+
+#: .\apps\campaigns\tasks.py:41
+msgid "CollabHub: a new campaign in your niche"
+msgstr "CollabHub: сіздің нишаңызда жаңа науқан"
+
+#: .\apps\campaigns\tasks.py:43
+#, python-format
+msgid ""
+"Hello, %(name)s! A new campaign '%(title)s' with a budget of %(budget)s KZT "
+"is open. Apply on CollabHub."
+msgstr ""
+"Сәлеметсіз бе, %(name)s! Бюджеті %(budget)s KZT болатын «%(title)s» жаңа "
+"науқаны ашылды. CollabHub-та өтінім беріңіз."
+
+#: .\apps\campaigns\views.py:188 .\apps\campaigns\views.py:214
+#: .\apps\campaigns\views.py:229 .\apps\campaigns\views.py:259
+#: .\apps\campaigns\views.py:286 .\apps\campaigns\views.py:316
+#: .\apps\campaigns\views.py:347 .\apps\campaigns\views.py:384
+msgid "Campaign"
+msgstr "Науқан"
+
+#: .\apps\campaigns\views.py:244
+msgid "This campaign has contracts. Close it instead of deleting."
+msgstr "Науқанның келісімшарттары бар. Оны жоюдың орнына жабыңыз."
+
+#: .\apps\campaigns\views.py:266
+msgid "Only a draft can be activated."
+msgstr "Тек жобаны белсендіруге болады."
+
+#: .\apps\campaigns\views.py:271
+msgid "The end date has passed. Change it first."
+msgstr "Аяқталу күні өтіп кетті. Алдымен оны өзгертіңіз."
+
+#: .\apps\campaigns\views.py:702
+msgid "Saved campaign was not found."
+msgstr "Сақталған науқан табылмады."
+
+#: .\apps\collaborations\apps.py:8
+msgid "Collaborations"
+msgstr "Өтінімдер"
+
+#: .\apps\collaborations\models.py:26
+msgid "Sent"
+msgstr "Жіберілді"
+
+#: .\apps\collaborations\models.py:27
+msgid "Accepted"
+msgstr "Қабылданды"
+
+#: .\apps\collaborations\models.py:28
+msgid "Rejected"
+msgstr "Қабылданбады"
+
+#: .\apps\collaborations\models.py:29
+msgid "Withdrawn"
+msgstr "Кері қайтарылды"
+
+#: .\apps\collaborations\models.py:30
+msgid "Expired"
+msgstr "Мерзімі өтті"
+
+#: .\apps\collaborations\models.py:52
+msgid "blogger"
+msgstr "блогер"
+
+#: .\apps\collaborations\models.py:58
+msgid "message"
+msgstr "хабарлама"
+
+#: .\apps\collaborations\models.py:59
+msgid "Message from the blogger to the business"
+msgstr "Блогердің бизнеске хабарламасы"
+
+#: .\apps\collaborations\models.py:64
+msgid "offered price"
+msgstr "ұсынылған баға"
+
+#: .\apps\collaborations\models.py:65
+msgid "Price offered by the blogger, KZT"
+msgstr "Блогер ұсынған баға, KZT"
+
+#: .\apps\collaborations\models.py:71
+msgid "status"
+msgstr "мәртебе"
+
+#: .\apps\collaborations\models.py:77 .\apps\collaborations\models.py:123
+msgid "collaboration"
+msgstr "өтінім"
+
+#: .\apps\collaborations\models.py:78
+msgid "collaborations"
+msgstr "өтінімдер"
+
+#: .\apps\collaborations\models.py:130
+msgid "old status"
+msgstr "ескі мәртебе"
+
+#: .\apps\collaborations\models.py:135
+msgid "new status"
+msgstr "жаңа мәртебе"
+
+#: .\apps\collaborations\models.py:140
+msgid "comment"
+msgstr "пікір"
+
+#: .\apps\collaborations\models.py:146
+msgid "status change"
+msgstr "мәртебенің өзгеруі"
+
+#: .\apps\collaborations\models.py:147
+msgid "status history"
+msgstr "мәртебелер тарихы"
+
+#: .\apps\collaborations\permissions.py:24
+msgid "You are not a participant of this collaboration."
+msgstr "Сіз бұл өтінімнің қатысушысы емессіз."
+
+#: .\apps\collaborations\permissions.py:43
+msgid "Only the author of the application can do this."
+msgstr "Мұны тек өтінім авторы жасай алады."
+
+#: .\apps\collaborations\permissions.py:83
+msgid "Only an application with the status 'sent' can be changed."
+msgstr "Тек «жіберілді» мәртебесіндегі өтінімді өзгертуге болады."
+
+#: .\apps\collaborations\permissions.py:102
+msgid "Only an administrator can change the status history."
+msgstr "Мәртебелер тарихын тек әкімші өзгерте алады."
+
+#: .\apps\collaborations\serializers.py:112
+msgid "You can apply only to an active campaign."
+msgstr "Тек белсенді науқанға өтінім беруге болады."
+
+#: .\apps\collaborations\serializers.py:118
+#: .\apps\collaborations\serializers.py:146
+msgid "The price cannot be negative."
+msgstr "Баға теріс болмауы керек."
+
+#: .\apps\collaborations\serializers.py:130
+msgid "You have already applied to this campaign."
+msgstr "Сіз бұл науқанға өтінім беріп қойғансыз."
+
+#: .\apps\collaborations\tasks.py:40
+msgid "CollabHub: a new application"
+msgstr "CollabHub: жаңа өтінім"
+
+#: .\apps\collaborations\tasks.py:41
+#, python-format
+msgid "%(blogger)s applied to '%(title)s' with the price %(price)s KZT."
+msgstr "%(blogger)s «%(title)s» науқанына %(price)s KZT бағамен өтінім берді."
+
+#: .\apps\collaborations\tasks.py:58
+msgid "CollabHub: an answer to your application"
+msgstr "CollabHub: өтініміңізге жауап"
+
+#: .\apps\collaborations\tasks.py:59
+#, python-format
+msgid "Your application to '%(title)s' is now: %(status)s."
+msgstr "«%(title)s» науқанына өтініміңіз енді: %(status)s."
+
+#: .\apps\collaborations\tasks.py:111
+msgid "No answer in time."
+msgstr "Уақытында жауап болмады."
+
+#: .\apps\collaborations\views.py:200
+msgid "You can delete only an application with status 'sent'."
+msgstr "Тек «жіберілді» мәртебесіндегі өтінімді жоюға болады."
+
+#: .\apps\contracts\models.py:25
+msgid "Agreed"
+msgstr "Келісілді"
+
+#: .\apps\contracts\models.py:26
+msgid "In Progress"
+msgstr "Орындалуда"
+
+#: .\apps\contracts\models.py:27
+msgid "Completed"
+msgstr "Аяқталды"
+
+#: .\apps\contracts\models.py:28
+msgid "Cancelled"
+msgstr "Бас тартылды"
+
+#: .\apps\contracts\models.py:32
+msgid "Post"
+msgstr "Жазба"
+
+#: .\apps\contracts\models.py:33
+msgid "Reels"
+msgstr "Reels"
+
+#: .\apps\contracts\models.py:34
+msgid "Story"
+msgstr "Сторис"
+
+#: .\apps\contracts\models.py:69
+msgid "cancel reason"
+msgstr "бас тарту себебі"
+
+#: .\apps\contracts\permissions.py:30 .\apps\deliverables\permissions.py:64
+msgid "You are not a participant of this contract."
+msgstr "Сіз бұл келісімшарттың қатысушысы емессіз."
+
+#: .\apps\contracts\permissions.py:48 .\apps\contracts\serializers.py:68
+msgid "Only the business of this contract can do this."
+msgstr "Мұны тек осы келісімшарттағы бизнес жасай алады."
+
+#: .\apps\contracts\permissions.py:62
+msgid "Only the blogger of this contract can do this."
+msgstr "Мұны тек осы келісімшарттағы блогер жасай алады."
+
+#: .\apps\contracts\permissions.py:76 .\apps\contracts\serializers.py:70
+msgid "Only a draft contract can be changed."
+msgstr "Тек жоба күйіндегі келісімшартты өзгертуге болады."
+
+#: .\apps\contracts\serializers.py:66 .\apps\deliverables\serializers.py:87
+#: .\apps\deliverables\serializers.py:204
+msgid "This contract was deleted."
+msgstr "Бұл келісімшарт жойылған."
+
+#: .\apps\contracts\serializers.py:88
+msgid "This content type is already in the contract."
+msgstr "Бұл контент түрі келісімшартта бар."
+
+#: .\apps\contracts\serializers.py:228
+msgid "This application is not to your campaign."
+msgstr "Бұл өтінім сіздің науқаныңызға емес."
+
+#: .\apps\contracts\serializers.py:230
+msgid "A contract needs an accepted application."
+msgstr "Келісімшарт үшін қабылданған өтінім қажет."
+
+#: .\apps\contracts\serializers.py:238
+msgid "This application already has a contract."
+msgstr "Бұл өтінім бойынша келісімшарт бар."
+
+#: .\apps\contracts\serializers.py:244
+msgid "The amount cannot be negative."
+msgstr "Сома теріс болмауы керек."
+
+#: .\apps\contracts\serializers.py:250 .\apps\contracts\serializers.py:266
+msgid "The deadline cannot be in the past."
+msgstr "Мерзім өткен уақытта болмауы керек."
+
+#: .\apps\contracts\tasks.py:43
+#, python-format
+msgid "CollabHub: contract #%(id)s changed"
+msgstr "CollabHub: №%(id)s келісімшарт өзгерді"
+
+#: .\apps\contracts\tasks.py:44
+#, python-format
+msgid "The contract for '%(title)s' is now: %(status)s."
+msgstr "«%(title)s» бойынша келісімшарт енді: %(status)s."
+
+#: .\apps\contracts\tasks.py:81
+msgid "CollabHub: the deadline is close"
+msgstr "CollabHub: мерзім жақын"
+
+#: .\apps\contracts\tasks.py:82
+#, python-format
+msgid "Contract #%(id)s must be done by %(date)s."
+msgstr "№%(id)s келісімшартты %(date)s дейін орындау керек."
+
+#: .\apps\contracts\tasks.py:92
+msgid "CollabHub: a contract is overdue"
+msgstr "CollabHub: келісімшарт мерзімі өтті"
+
+#: .\apps\contracts\tasks.py:93
+#, python-format
+msgid "Contract #%(id)s passed its deadline %(date)s."
+msgstr "№%(id)s келісімшарттың мерзімі %(date)s өтіп кетті."
+
+#: .\apps\contracts\views.py:141 .\apps\contracts\views.py:154
+#: .\apps\contracts\views.py:165 .\apps\contracts\views.py:208
+#: .\apps\contracts\views.py:216 .\apps\contracts\views.py:224
+#: .\apps\contracts\views.py:244 .\apps\contracts\views.py:254
+msgid "Contract"
+msgstr "Келісімшарт"
+
+#: .\apps\contracts\views.py:185
+#, python-format
+msgid "You cannot %(action)s a contract with status %(status)s."
+msgstr ""
+"%(status)s мәртебесіндегі келісімшартқа «%(action)s» әрекетін жасауға "
+"болмайды."
+
+#: .\apps\contracts\views.py:232
+msgid "The blogger has not submitted any post yet."
+msgstr "Блогер әлі бірде-бір жазба тапсырған жоқ."
+
+#: .\apps\contracts\views.py:237
+msgid "Approve all posts before completing the contract."
+msgstr "Келісімшартты аяқтамас бұрын барлық жазбаларды қабылдаңыз."
+
+#: .\apps\contracts\views.py:332 .\apps\contracts\views.py:354
+#: .\apps\contracts\views.py:367
+msgid "Item"
+msgstr "Тармақ"
+
+#: .\apps\deliverables\models.py:31
+msgid "Submitted"
+msgstr "Тапсырылды"
+
+#: .\apps\deliverables\models.py:32
+msgid "Approved"
+msgstr "Қабылданды"
+
+#: .\apps\deliverables\models.py:33
+msgid "Needs changes"
+msgstr "Түзету қажет"
+
+#: .\apps\deliverables\permissions.py:16
+msgid "Only the blogger of this post can do this."
+msgstr "Мұны тек жазба авторы жасай алады."
+
+#: .\apps\deliverables\permissions.py:32
+msgid "Only the business of this contract can check posts."
+msgstr "Жазбаларды тек келісімшарттағы бизнес тексере алады."
+
+#: .\apps\deliverables\permissions.py:48
+msgid "Only the author of the review can do this."
+msgstr "Мұны тек пікір авторы жасай алады."
+
+#: .\apps\deliverables\serializers.py:89
+#: .\apps\deliverables\serializers.py:206
+msgid "This is not your contract."
+msgstr "Бұл сіздің келісімшартыңыз емес."
+
+#: .\apps\deliverables\serializers.py:92
+msgid "Posts can be submitted only to a contract in progress."
+msgstr "Жазбаларды тек орындалып жатқан келісімшартқа тапсыруға болады."
+
+#: .\apps\deliverables\serializers.py:104
+#: .\apps\deliverables\serializers.py:130
+msgid "This post is already submitted."
+msgstr "Бұл жазба тапсырылған."
+
+#: .\apps\deliverables\serializers.py:118
+msgid "An approved post cannot be changed."
+msgstr "Қабылданған жазбаны өзгертуге болмайды."
+
+#: .\apps\deliverables\serializers.py:143
+msgid "Only a submitted post can be checked."
+msgstr "Тек тапсырылған жазбаны тексеруге болады."
+
+#: .\apps\deliverables\serializers.py:209
+msgid "A review can be left only after the contract is completed."
+msgstr "Пікірді тек келісімшарт аяқталғаннан кейін қалдыруға болады."
+
+#: .\apps\deliverables\serializers.py:222
+msgid "You have already reviewed this contract."
+msgstr "Сіз бұл келісімшартқа пікір қалдырғансыз."
+
+#: .\apps\deliverables\serializers.py:258
+msgid "This post already has a snapshot for this day."
+msgstr "Бұл жазбаның осы күнге суреті бар."
+
+#: .\apps\deliverables\tasks.py:39
+msgid "CollabHub: a post was submitted"
+msgstr "CollabHub: жазба тапсырылды"
+
+#: .\apps\deliverables\tasks.py:40
+#, python-format
+msgid "%(blogger)s submitted a post for '%(title)s': %(url)s"
+msgstr "%(blogger)s «%(title)s» бойынша жазба тапсырды: %(url)s"
+
+#: .\apps\deliverables\tasks.py:57
+msgid "CollabHub: your post was checked"
+msgstr "CollabHub: жазбаңыз тексерілді"
+
+#: .\apps\deliverables\tasks.py:58
+#, python-format
+msgid "Your post %(url)s is now: %(status)s. %(comment)s"
+msgstr "%(url)s жазбаңыз енді: %(status)s. %(comment)s"
+
+#: .\apps\deliverables\views.py:180
+msgid "An approved post cannot be deleted."
+msgstr "Қабылданған жазбаны жоюға болмайды."
+
+#: .\apps\deliverables\views.py:467
+msgid "Blogger was not found."
+msgstr "Блогер табылмады."
+
+#: .\settings\base.py:97
 msgid "English"
-msgstr ""
+msgstr "Ағылшын"
 
-#: .\settings\base.py:92
+#: .\settings\base.py:98
 msgid "Russian"
-msgstr ""
+msgstr "Орыс"
 
-#: .\settings\base.py:93
+#: .\settings\base.py:99
 msgid "Kazakh"
-msgstr ""
+msgstr "Қазақ"

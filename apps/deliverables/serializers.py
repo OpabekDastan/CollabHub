@@ -27,10 +27,22 @@ class DeliverableBaseSerializer(ModelSerializer):
 class DeliverableListSerializer(DeliverableBaseSerializer):
     """Short data of a post for the list."""
 
+    campaign_title = CharField(
+        source="contract.collaboration.campaign.title", read_only=True
+    )
+    blogger_name = CharField(
+        source="contract.collaboration.blogger.full_name", read_only=True
+    )
+    status_display = CharField(source="get_status_display", read_only=True)
+
     class Meta(DeliverableBaseSerializer.Meta):
         fields = (
             "id",
             "contract",
+            "campaign_title",
+            "blogger_name",
+            "status_display",
+            "business_comment",
             "post_url",
             "published_at",
             "status",
@@ -160,12 +172,17 @@ class ReviewBaseSerializer(ModelSerializer):
 class ReviewListSerializer(ReviewBaseSerializer):
     """Data of a review for the list and for one review."""
 
+    author_name = CharField(source="author.full_name", read_only=True)
+    target_name = CharField(source="target.full_name", read_only=True)
+
     class Meta(ReviewBaseSerializer.Meta):
         fields = (
             "id",
             "contract",
             "author",
+            "author_name",
             "target",
+            "target_name",
             "rating",
             "comment",
             "created_at",
