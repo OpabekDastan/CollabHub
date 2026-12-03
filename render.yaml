@@ -1,0 +1,28 @@
+# One free web service. Database: any PostgreSQL (Neon / Render) via DATABASE_URL.
+services:
+  - type: web
+    name: collabhub-api
+    runtime: python
+    plan: free
+    buildCommand: ./build.sh
+    # one process: the in-memory fake Redis is shared by every request
+    startCommand: gunicorn settings.wsgi:application --workers 1 --threads 4 --timeout 60
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.7
+      - key: COLLAB_ENV_ID
+        value: prod
+      - key: COLLAB_SECRET_KEY
+        generateValue: true
+      - key: COLLAB_FAKE_REDIS
+        value: "True"
+      - key: COLLAB_CELERY_EAGER
+        value: "True"
+      - key: COLLAB_EXPOSE_OTP
+        value: "True"
+      - key: COLLAB_CORS_ORIGINS
+        value: http://localhost:5173
+      - key: COLLAB_CORS_ORIGIN_REGEXES
+        value: ^https://.*\.vercel\.app$
+      - key: DATABASE_URL
+        sync: false

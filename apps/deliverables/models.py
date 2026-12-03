@@ -7,6 +7,7 @@ from django.db.models import (
     PROTECT,
     CharField,
     CheckConstraint,
+    DateField,
     DateTimeField,
     F,
     ForeignKey,
@@ -18,6 +19,7 @@ from django.db.models import (
     UniqueConstraint,
     URLField,
 )
+from django.utils.translation import gettext_lazy as _
 
 from apps.abstracts.models import AbstractBaseModel
 
@@ -26,9 +28,9 @@ class Deliverable(AbstractBaseModel):
     """A post / story / video that the blogger published under a contract."""
 
     class Status(TextChoices):
-        SUBMITTED = "submitted", "Submitted"
-        APPROVED = "approved", "Approved"
-        NEEDS_CHANGES = "needs_changes", "Needs changes"
+        SUBMITTED = "submitted", _("Submitted")
+        APPROVED = "approved", _("Approved")
+        NEEDS_CHANGES = "needs_changes", _("Needs changes")
 
     STATUS_MAX_LEN = 20
 
@@ -154,3 +156,45 @@ class Review(AbstractBaseModel):
         """Nobody can review themselves"""
         if self.author_id and self.author_id == self.target_id:
             raise ValidationError({"target": "You cannot review yourself"})
+
+
+class DeliverableStatsSnapshot(AbstractBaseModel):
+    """Statistics of one post on one day, saved by the nightly Celery task."""
+
+    deliverable = ForeignKey(
+        to=Deliverable,
+        on_delete=PROTECT,
+        related_name="snapshots",
+        verbose_name="Deliverable",
+    )
+    date = DateField(
+        verbose_name="Date",
+    )
+    views = PositiveIntegerField(
+        default=0,
+        verbose_name="Views",
+    )
+    likes = PositiveIntegerField(
+        default=0,
+        verbose_name="Likes",
+    )
+    comments = PositiveIntegerField(
+        default=0,
+        verbose_name="Comments",
+    )
+
+    class Meta:
+        verbose_name = "Stats snapshot"
+        verbose_name_plural = "Stats snapshots"
+        ordering = ("deliverable", "date")
+        constraints = [
+            # one snapshot per post per day
+            UniqueConstraint(
+                fields=("deliverable", "date"),
+                condition=Q(deleted_at__isnull=True),
+                name="unique_active_snapshot_per_deliverable_date",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.deliverable_id} on {self.date}: {self.views} views"

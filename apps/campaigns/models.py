@@ -15,6 +15,7 @@ from django.db.models import (
     UniqueConstraint,
 )
 from django.utils import timezone
+from django.utils.translation import gettext_lazy as _
 
 from apps.abstracts.models import AbstractBaseModel
 from apps.users.models import UserRole
@@ -24,15 +25,15 @@ class CampaignPlatform(TextChoices):
     """Social platforms a campaign can run on."""
 
     INSTAGRAM = "instagram", "Instagram"
-    TIKTOK = "tiktok", "Tiktok"
+    TIKTOK = "tiktok", "TikTok"
     YOUTUBE = "youtube", "Youtube"
     TELEGRAM = "telegram", "Telegram"
 
 
 class CampaignStatus(TextChoices):
-    DRAFT = "draft", "Draft"
-    ACTIVE = "active", "Active"
-    CLOSED = "closed", "Closed"
+    DRAFT = "draft", _("Draft")
+    ACTIVE = "active", _("Active")
+    CLOSED = "closed", _("Closed")
 
 
 class Campaign(AbstractBaseModel):
@@ -117,3 +118,45 @@ class Campaign(AbstractBaseModel):
     def days_left(self) -> int:
         """Days from today to the end date, negative if it is over."""
         return (self.end_date - timezone.now().date()).days
+
+
+class SavedCampaign(AbstractBaseModel):
+    """A campaign that a user saved to look at later, with a private note."""
+
+    NOTE_MAX_LENGTH = 300
+
+    user = ForeignKey(
+        to=settings.AUTH_USER_MODEL,
+        on_delete=PROTECT,
+        related_name="saved_campaigns",
+        verbose_name=_("user"),
+    )
+    campaign = ForeignKey(
+        to=Campaign,
+        on_delete=PROTECT,
+        related_name="saved_by",
+        verbose_name=_("campaign"),
+    )
+    note = CharField(
+        max_length=NOTE_MAX_LENGTH,
+        blank=True,
+        default="",
+        verbose_name=_("note"),
+    )
+
+    class Meta:
+        """Meta class for SavedCampaign."""
+
+        verbose_name = _("saved campaign")
+        verbose_name_plural = _("saved campaigns")
+        ordering = ("-created_at",)
+        constraints = [
+            UniqueConstraint(
+                fields=("user", "campaign"),
+                condition=Q(deleted_at__isnull=True),
+                name="unique_active_saved_campaign",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.user_id} saved {self.campaign_id}"

@@ -12,24 +12,26 @@ from django.db.models import (
     PositiveIntegerField,
     Q,
     TextChoices,
+    TextField,
     UniqueConstraint,
 )
+from django.utils.translation import gettext_lazy as _
 
 from apps.abstracts.models import AbstractBaseModel
 
 
 class ContractStatus(TextChoices):
-    DRAFT = "draft", "Draft"
-    AGREED = "agreed", "Agreed"
-    IN_PROGRESS = "in_progress", "In Progress"
-    COMPLETED = "completed", "Completed"
-    CANCELLED = "cancelled", "Cancelled"
+    DRAFT = "draft", _("Draft")
+    AGREED = "agreed", _("Agreed")
+    IN_PROGRESS = "in_progress", _("In Progress")
+    COMPLETED = "completed", _("Completed")
+    CANCELLED = "cancelled", _("Cancelled")
 
 
 class ContentType(TextChoices):
-    POST = "post", "Post"
-    REELS = "reels", "Reels"
-    STORY = "story", "Story"
+    POST = "post", _("Post")
+    REELS = "reels", _("Reels")
+    STORY = "story", _("Story")
 
 
 class Contract(AbstractBaseModel):
@@ -60,6 +62,11 @@ class Contract(AbstractBaseModel):
         default=ContractStatus.DRAFT,
         db_index=True,
         verbose_name="status",
+    )
+    cancel_reason = TextField(
+        blank=True,
+        default="",
+        verbose_name=_("cancel reason"),
     )
 
     class Meta:

@@ -1,0 +1,484 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the PACKAGE package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: PACKAGE VERSION\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-03 10:07+0500\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=4; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<12 || n%100>14) ? 1 : n%10==0 || (n%10>=5 && n%10<=9) || (n%100>=11 && n%100<=14)? 2 : 3);\n"
+
+#: .\apps\campaigns\models.py:34 .\apps\contracts\models.py:24
+msgid "Draft"
+msgstr "Черновик"
+
+#: .\apps\campaigns\models.py:35
+msgid "Active"
+msgstr "Активна"
+
+#: .\apps\campaigns\models.py:36
+msgid "Closed"
+msgstr "Закрыта"
+
+#: .\apps\campaigns\models.py:132
+msgid "user"
+msgstr "пользователь"
+
+#: .\apps\campaigns\models.py:138 .\apps\collaborations\models.py:44
+msgid "campaign"
+msgstr "кампания"
+
+#: .\apps\campaigns\models.py:144
+msgid "note"
+msgstr "заметка"
+
+#: .\apps\campaigns\models.py:150
+msgid "saved campaign"
+msgstr "сохранённая кампания"
+
+#: .\apps\campaigns\models.py:151
+msgid "saved campaigns"
+msgstr "сохранённые кампании"
+
+#: .\apps\campaigns\permissions.py:15 .\apps\collaborations\permissions.py:63
+msgid "Only the owner of the campaign can do this."
+msgstr "Это может сделать только владелец кампании."
+
+#: .\apps\campaigns\permissions.py:31
+msgid "A closed campaign cannot be changed."
+msgstr "Закрытую кампанию нельзя изменить."
+
+#: .\apps\campaigns\permissions.py:47
+msgid "This campaign is not public."
+msgstr "Эта кампания не опубликована."
+
+#: .\apps\campaigns\serializers.py:191
+msgid "The title must have at least 3 characters."
+msgstr "Название должно быть не короче 3 символов."
+
+#: .\apps\campaigns\serializers.py:197
+msgid "The budget must be bigger than zero."
+msgstr "Бюджет должен быть больше нуля."
+
+#: .\apps\campaigns\serializers.py:209
+msgid "The end date must not be before the start date."
+msgstr "Дата окончания не может быть раньше даты начала."
+
+#: .\apps\campaigns\serializers.py:223
+msgid "You already have a campaign with this title."
+msgstr "У вас уже есть кампания с таким названием."
+
+#: .\apps\campaigns\serializers.py:234
+msgid "The end date cannot be in the past."
+msgstr "Дата окончания не может быть в прошлом."
+
+#: .\apps\campaigns\serializers.py:267
+msgid "budget_min must not be bigger than budget_max."
+msgstr "budget_min не может быть больше budget_max."
+
+#: .\apps\campaigns\serializers.py:308
+msgid "You already saved this campaign."
+msgstr "Вы уже сохранили эту кампанию."
+
+#: .\apps\campaigns\tasks.py:41
+msgid "CollabHub: a new campaign in your niche"
+msgstr "CollabHub: новая кампания в вашей нише"
+
+#: .\apps\campaigns\tasks.py:43
+#, python-format
+msgid ""
+"Hello, %(name)s! A new campaign '%(title)s' with a budget of %(budget)s KZT "
+"is open. Apply on CollabHub."
+msgstr ""
+"Здравствуйте, %(name)s! Открыта новая кампания «%(title)s» с бюджетом "
+"%(budget)s KZT. Откликнитесь на CollabHub."
+
+#: .\apps\campaigns\views.py:188 .\apps\campaigns\views.py:214
+#: .\apps\campaigns\views.py:229 .\apps\campaigns\views.py:259
+#: .\apps\campaigns\views.py:286 .\apps\campaigns\views.py:316
+#: .\apps\campaigns\views.py:347 .\apps\campaigns\views.py:384
+msgid "Campaign"
+msgstr "Кампания"
+
+#: .\apps\campaigns\views.py:244
+msgid "This campaign has contracts. Close it instead of deleting."
+msgstr "У кампании есть контракты. Закройте её вместо удаления."
+
+#: .\apps\campaigns\views.py:266
+msgid "Only a draft can be activated."
+msgstr "Активировать можно только черновик."
+
+#: .\apps\campaigns\views.py:271
+msgid "The end date has passed. Change it first."
+msgstr "Дата окончания прошла. Сначала измените её."
+
+#: .\apps\campaigns\views.py:702
+msgid "Saved campaign was not found."
+msgstr "Сохранённая кампания не найдена."
+
+#: .\apps\collaborations\apps.py:8
+msgid "Collaborations"
+msgstr "Заявки"
+
+#: .\apps\collaborations\models.py:26
+msgid "Sent"
+msgstr "Отправлена"
+
+#: .\apps\collaborations\models.py:27
+msgid "Accepted"
+msgstr "Принята"
+
+#: .\apps\collaborations\models.py:28
+msgid "Rejected"
+msgstr "Отклонена"
+
+#: .\apps\collaborations\models.py:29
+msgid "Withdrawn"
+msgstr "Отозвана"
+
+#: .\apps\collaborations\models.py:30
+msgid "Expired"
+msgstr "Истекла"
+
+#: .\apps\collaborations\models.py:52
+msgid "blogger"
+msgstr "блогер"
+
+#: .\apps\collaborations\models.py:58
+msgid "message"
+msgstr "сообщение"
+
+#: .\apps\collaborations\models.py:59
+msgid "Message from the blogger to the business"
+msgstr "Сообщение блогера бизнесу"
+
+#: .\apps\collaborations\models.py:64
+msgid "offered price"
+msgstr "предложенная цена"
+
+#: .\apps\collaborations\models.py:65
+msgid "Price offered by the blogger, KZT"
+msgstr "Цена, предложенная блогером, KZT"
+
+#: .\apps\collaborations\models.py:71
+msgid "status"
+msgstr "статус"
+
+#: .\apps\collaborations\models.py:77 .\apps\collaborations\models.py:123
+msgid "collaboration"
+msgstr "заявка"
+
+#: .\apps\collaborations\models.py:78
+msgid "collaborations"
+msgstr "заявки"
+
+#: .\apps\collaborations\models.py:130
+msgid "old status"
+msgstr "старый статус"
+
+#: .\apps\collaborations\models.py:135
+msgid "new status"
+msgstr "новый статус"
+
+#: .\apps\collaborations\models.py:140
+msgid "comment"
+msgstr "комментарий"
+
+#: .\apps\collaborations\models.py:146
+msgid "status change"
+msgstr "смена статуса"
+
+#: .\apps\collaborations\models.py:147
+msgid "status history"
+msgstr "история статусов"
+
+#: .\apps\collaborations\permissions.py:24
+msgid "You are not a participant of this collaboration."
+msgstr "Вы не участник этой заявки."
+
+#: .\apps\collaborations\permissions.py:43
+msgid "Only the author of the application can do this."
+msgstr "Это может сделать только автор заявки."
+
+#: .\apps\collaborations\permissions.py:83
+msgid "Only an application with the status 'sent' can be changed."
+msgstr "Изменить можно только заявку со статусом «отправлена»."
+
+#: .\apps\collaborations\permissions.py:102
+msgid "Only an administrator can change the status history."
+msgstr "Историю статусов может менять только администратор."
+
+#: .\apps\collaborations\serializers.py:112
+msgid "You can apply only to an active campaign."
+msgstr "Откликнуться можно только на активную кампанию."
+
+#: .\apps\collaborations\serializers.py:118
+#: .\apps\collaborations\serializers.py:146
+msgid "The price cannot be negative."
+msgstr "Цена не может быть отрицательной."
+
+#: .\apps\collaborations\serializers.py:130
+msgid "You have already applied to this campaign."
+msgstr "Вы уже откликнулись на эту кампанию."
+
+#: .\apps\collaborations\tasks.py:40
+msgid "CollabHub: a new application"
+msgstr "CollabHub: новая заявка"
+
+#: .\apps\collaborations\tasks.py:41
+#, python-format
+msgid "%(blogger)s applied to '%(title)s' with the price %(price)s KZT."
+msgstr "%(blogger)s откликнулся на «%(title)s» с ценой %(price)s KZT."
+
+#: .\apps\collaborations\tasks.py:58
+msgid "CollabHub: an answer to your application"
+msgstr "CollabHub: ответ на вашу заявку"
+
+#: .\apps\collaborations\tasks.py:59
+#, python-format
+msgid "Your application to '%(title)s' is now: %(status)s."
+msgstr "Ваша заявка на «%(title)s» теперь: %(status)s."
+
+#: .\apps\collaborations\tasks.py:111
+msgid "No answer in time."
+msgstr "Нет ответа вовремя."
+
+#: .\apps\collaborations\views.py:200
+msgid "You can delete only an application with status 'sent'."
+msgstr "Удалить можно только заявку со статусом «отправлена»."
+
+#: .\apps\contracts\models.py:25
+msgid "Agreed"
+msgstr "Согласован"
+
+#: .\apps\contracts\models.py:26
+msgid "In Progress"
+msgstr "В работе"
+
+#: .\apps\contracts\models.py:27
+msgid "Completed"
+msgstr "Завершён"
+
+#: .\apps\contracts\models.py:28
+msgid "Cancelled"
+msgstr "Отменён"
+
+#: .\apps\contracts\models.py:32
+msgid "Post"
+msgstr "Пост"
+
+#: .\apps\contracts\models.py:33
+msgid "Reels"
+msgstr "Reels"
+
+#: .\apps\contracts\models.py:34
+msgid "Story"
+msgstr "Сторис"
+
+#: .\apps\contracts\models.py:69
+msgid "cancel reason"
+msgstr "причина отмены"
+
+#: .\apps\contracts\permissions.py:30 .\apps\deliverables\permissions.py:64
+msgid "You are not a participant of this contract."
+msgstr "Вы не участник этого контракта."
+
+#: .\apps\contracts\permissions.py:48 .\apps\contracts\serializers.py:68
+msgid "Only the business of this contract can do this."
+msgstr "Это может сделать только бизнес по этому контракту."
+
+#: .\apps\contracts\permissions.py:62
+msgid "Only the blogger of this contract can do this."
+msgstr "Это может сделать только блогер по этому контракту."
+
+#: .\apps\contracts\permissions.py:76 .\apps\contracts\serializers.py:70
+msgid "Only a draft contract can be changed."
+msgstr "Изменить можно только черновик контракта."
+
+#: .\apps\contracts\serializers.py:66 .\apps\deliverables\serializers.py:87
+#: .\apps\deliverables\serializers.py:204
+msgid "This contract was deleted."
+msgstr "Этот контракт удалён."
+
+#: .\apps\contracts\serializers.py:88
+msgid "This content type is already in the contract."
+msgstr "Этот тип контента уже есть в контракте."
+
+#: .\apps\contracts\serializers.py:228
+msgid "This application is not to your campaign."
+msgstr "Эта заявка не на вашу кампанию."
+
+#: .\apps\contracts\serializers.py:230
+msgid "A contract needs an accepted application."
+msgstr "Для контракта нужна принятая заявка."
+
+#: .\apps\contracts\serializers.py:238
+msgid "This application already has a contract."
+msgstr "По этой заявке уже есть контракт."
+
+#: .\apps\contracts\serializers.py:244
+msgid "The amount cannot be negative."
+msgstr "Сумма не может быть отрицательной."
+
+#: .\apps\contracts\serializers.py:250 .\apps\contracts\serializers.py:266
+msgid "The deadline cannot be in the past."
+msgstr "Дедлайн не может быть в прошлом."
+
+#: .\apps\contracts\tasks.py:43
+#, python-format
+msgid "CollabHub: contract #%(id)s changed"
+msgstr "CollabHub: контракт №%(id)s изменён"
+
+#: .\apps\contracts\tasks.py:44
+#, python-format
+msgid "The contract for '%(title)s' is now: %(status)s."
+msgstr "Контракт по «%(title)s» теперь: %(status)s."
+
+#: .\apps\contracts\tasks.py:81
+msgid "CollabHub: the deadline is close"
+msgstr "CollabHub: дедлайн близко"
+
+#: .\apps\contracts\tasks.py:82
+#, python-format
+msgid "Contract #%(id)s must be done by %(date)s."
+msgstr "Контракт №%(id)s нужно выполнить до %(date)s."
+
+#: .\apps\contracts\tasks.py:92
+msgid "CollabHub: a contract is overdue"
+msgstr "CollabHub: контракт просрочен"
+
+#: .\apps\contracts\tasks.py:93
+#, python-format
+msgid "Contract #%(id)s passed its deadline %(date)s."
+msgstr "Контракт №%(id)s просрочен, дедлайн был %(date)s."
+
+#: .\apps\contracts\views.py:141 .\apps\contracts\views.py:154
+#: .\apps\contracts\views.py:165 .\apps\contracts\views.py:208
+#: .\apps\contracts\views.py:216 .\apps\contracts\views.py:224
+#: .\apps\contracts\views.py:244 .\apps\contracts\views.py:254
+msgid "Contract"
+msgstr "Контракт"
+
+#: .\apps\contracts\views.py:185
+#, python-format
+msgid "You cannot %(action)s a contract with status %(status)s."
+msgstr "Нельзя выполнить «%(action)s» для контракта со статусом %(status)s."
+
+#: .\apps\contracts\views.py:232
+msgid "The blogger has not submitted any post yet."
+msgstr "Блогер ещё не сдал ни одного поста."
+
+#: .\apps\contracts\views.py:237
+msgid "Approve all posts before completing the contract."
+msgstr "Примите все посты перед завершением контракта."
+
+#: .\apps\contracts\views.py:332 .\apps\contracts\views.py:354
+#: .\apps\contracts\views.py:367
+msgid "Item"
+msgstr "Пункт"
+
+#: .\apps\deliverables\models.py:31
+msgid "Submitted"
+msgstr "Сдан"
+
+#: .\apps\deliverables\models.py:32
+msgid "Approved"
+msgstr "Принят"
+
+#: .\apps\deliverables\models.py:33
+msgid "Needs changes"
+msgstr "Нужны правки"
+
+#: .\apps\deliverables\permissions.py:16
+msgid "Only the blogger of this post can do this."
+msgstr "Это может сделать только автор поста."
+
+#: .\apps\deliverables\permissions.py:32
+msgid "Only the business of this contract can check posts."
+msgstr "Проверять посты может только бизнес по контракту."
+
+#: .\apps\deliverables\permissions.py:48
+msgid "Only the author of the review can do this."
+msgstr "Это может сделать только автор отзыва."
+
+#: .\apps\deliverables\serializers.py:89
+#: .\apps\deliverables\serializers.py:206
+msgid "This is not your contract."
+msgstr "Это не ваш контракт."
+
+#: .\apps\deliverables\serializers.py:92
+msgid "Posts can be submitted only to a contract in progress."
+msgstr "Посты можно сдавать только по контракту в работе."
+
+#: .\apps\deliverables\serializers.py:104
+#: .\apps\deliverables\serializers.py:130
+msgid "This post is already submitted."
+msgstr "Этот пост уже сдан."
+
+#: .\apps\deliverables\serializers.py:118
+msgid "An approved post cannot be changed."
+msgstr "Принятый пост нельзя изменить."
+
+#: .\apps\deliverables\serializers.py:143
+msgid "Only a submitted post can be checked."
+msgstr "Проверить можно только сданный пост."
+
+#: .\apps\deliverables\serializers.py:209
+msgid "A review can be left only after the contract is completed."
+msgstr "Отзыв можно оставить только после завершения контракта."
+
+#: .\apps\deliverables\serializers.py:222
+msgid "You have already reviewed this contract."
+msgstr "Вы уже оставили отзыв по этому контракту."
+
+#: .\apps\deliverables\serializers.py:258
+msgid "This post already has a snapshot for this day."
+msgstr "У этого поста уже есть снимок за этот день."
+
+#: .\apps\deliverables\tasks.py:39
+msgid "CollabHub: a post was submitted"
+msgstr "CollabHub: пост сдан"
+
+#: .\apps\deliverables\tasks.py:40
+#, python-format
+msgid "%(blogger)s submitted a post for '%(title)s': %(url)s"
+msgstr "%(blogger)s сдал пост по «%(title)s»: %(url)s"
+
+#: .\apps\deliverables\tasks.py:57
+msgid "CollabHub: your post was checked"
+msgstr "CollabHub: ваш пост проверен"
+
+#: .\apps\deliverables\tasks.py:58
+#, python-format
+msgid "Your post %(url)s is now: %(status)s. %(comment)s"
+msgstr "Ваш пост %(url)s теперь: %(status)s. %(comment)s"
+
+#: .\apps\deliverables\views.py:180
+msgid "An approved post cannot be deleted."
+msgstr "Принятый пост нельзя удалить."
+
+#: .\apps\deliverables\views.py:467
+msgid "Blogger was not found."
+msgstr "Блогер не найден."
+
+#: .\settings\base.py:97
+msgid "English"
+msgstr "Английский"
+
+#: .\settings\base.py:98
+msgid "Russian"
+msgstr "Русский"
+
+#: .\settings\base.py:99
+msgid "Kazakh"
+msgstr "Казахский"
