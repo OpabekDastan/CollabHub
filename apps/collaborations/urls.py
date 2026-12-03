@@ -1,5 +1,13 @@
-"""URLs for collaborations app"""
+"""URLs of the collaborations app: /api/collaborations/v1/..."""
 
-from django.urls import URLPattern, URLResolver
+from django.urls import URLPattern, URLResolver, include, path
+from rest_framework.routers import DefaultRouter
 
-urlpatterns: list[URLPattern | URLResolver] = []
+from apps.collaborations.views import CollaborationViewSet
+
+router: DefaultRouter = DefaultRouter(trailing_slash=False)
+router.register("collaborations", CollaborationViewSet, basename="collaboration")
+
+urlpatterns: list[URLPattern | URLResolver] = [
+    path("v1/", include(router.urls)),
+]
