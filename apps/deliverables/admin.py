@@ -5,14 +5,16 @@ from django.db.models import QuerySet
 from django.http import HttpRequest
 from django.utils.html import format_html
 
-from apps.deliverables.models import Deliverable, Review
+from apps.deliverables.models import Deliverable, DeliverableStatsSnapshot, Review
 
 
 class SoftDeleteAdmin(ModelAdmin):
     """Keeps soft delete safe in the admin (Lecture 5, section 9)."""
 
     def has_delete_permission(
-        self, request: HttpRequest, obj: Deliverable | Review | None = None
+        self,
+        request: HttpRequest,
+        obj: Deliverable | Review | DeliverableStatsSnapshot | None = None,
     ) -> bool:
         # obj is None on the list page -> hides "Delete selected",
         # which would call queryset.delete() and remove rows for real
@@ -112,3 +114,17 @@ class ReviewAdmin(SoftDeleteAdmin):
     @display(description="Deleted", boolean=True)
     def is_deleted(self, obj: Review) -> bool:
         return obj.deleted_at is not None
+
+
+@register(DeliverableStatsSnapshot)
+class DeliverableStatsSnapshotAdmin(SoftDeleteAdmin):
+    """Daily statistics of posts, filled in by the nightly task."""
+
+    list_display = ("id", "deliverable", "date", "views", "likes", "comments")
+    list_display_links = ("id", "deliverable")
+    list_filter = ("date",)
+    list_select_related = ("deliverable",)
+    raw_id_fields = ("deliverable",)
+    date_hierarchy = "date"
+    readonly_fields = ("created_at", "updated_at", "deleted_at")
+    list_per_page = 50
