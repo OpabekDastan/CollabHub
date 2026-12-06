@@ -40,8 +40,7 @@ celery -A settings worker -l info
 celery -A settings beat -l info
 ```
 
-Demo accounts (password `Demo1234!`): `business@collabhub.kz`, `blogger@collabhub.kz`,
-admin `admin@collabhub.kz`.
+
 
 ## Environment variables
 
